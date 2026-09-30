@@ -9,6 +9,9 @@ import {
 
 const REQUEST_TIMEOUT_MS = 4000;
 
+const t = (key: Parameters<typeof browser.i18n.getMessage>[0], ...subs: string[]): string =>
+  browser.i18n.getMessage(key, subs);
+
 export interface ApiResult<T> {
   ok: boolean;
   data?: T;
@@ -75,9 +78,9 @@ async function fetchWithTimeout(url: string, init: RequestInit): Promise<Respons
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new ApiError('network', `请求超时 (${REQUEST_TIMEOUT_MS}ms)`);
+      throw new ApiError('network', t('apiTimeout', String(REQUEST_TIMEOUT_MS)));
     }
-    throw new ApiError('network', `无法连接到 Remotrix: ${reason}`);
+    throw new ApiError('network', t('apiCannotConnect', reason));
   } finally {
     clearTimeout(timer);
   }
@@ -85,11 +88,11 @@ async function fetchWithTimeout(url: string, init: RequestInit): Promise<Respons
 
 async function parseJson<T extends RawResponse>(res: Response): Promise<T> {
   const text = await res.text();
-  if (!text) throw new ApiError('invalid_json', '响应为空', res.status);
+  if (!text) throw new ApiError('invalid_json', t('apiEmptyResponse'), res.status);
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new ApiError('invalid_json', '响应不是合法 JSON', res.status);
+    throw new ApiError('invalid_json', t('apiInvalidJson'), res.status);
   }
 }
 
@@ -108,7 +111,7 @@ export async function ping(settings?: ExtensionSettings): Promise<ApiResult<Ping
     if (!res.ok) throw new ApiError('http', `HTTP ${res.status}`, res.status);
     const json = await parseJson<PingResponse>(res);
     if (json.status !== 'ok' || !json.version) {
-      throw new ApiError('invalid_json', 'ping 响应字段缺失');
+      throw new ApiError('invalid_json', t('apiPingMissing'));
     }
     return { ok: true, data: json };
   } catch (err) {
@@ -135,7 +138,7 @@ export async function getStat(settings?: ExtensionSettings): Promise<ApiResult<S
       'numStoppedTotal',
     ] as const) {
       if (typeof (json as StatResponse)[key] !== 'string') {
-        throw new ApiError('invalid_json', `stat 响应缺少字段 ${key}`);
+        throw new ApiError('invalid_json', t('apiStatMissing', key));
       }
     }
     return { ok: true, data: json };
@@ -154,11 +157,11 @@ export async function addDownload(
   settings?: ExtensionSettings,
 ): Promise<ApiResult<AddResult>> {
   if (!payload.url) {
-    return { ok: false, error: '缺少 url' };
+    return { ok: false, error: t('apiMissingUrl') };
   }
   if (!isSupportedScheme(payload.url)) {
     const scheme = detectScheme(payload.url);
-    return { ok: false, error: `不支持的协议: ${scheme ?? '未知'}` };
+    return { ok: false, error: t('apiUnsupportedScheme', scheme ?? 'unknown') };
   }
   const cfg = settings ?? (await loadSettings());
   const { base, headers } = ensureBase(cfg);
@@ -173,7 +176,7 @@ export async function addDownload(
     }
     const json = await parseJson<AddResponse>(res);
     if (!json.action) {
-      throw new ApiError('missing_action', '响应缺少 action 字段');
+      throw new ApiError('missing_action', t('apiMissingAction'));
     }
     return { ok: true, data: { action: json.action, message: json.message } };
   } catch (err) {

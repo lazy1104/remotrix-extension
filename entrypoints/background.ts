@@ -12,6 +12,10 @@ import { DownloadOrchestrator } from '@/lib/download-orchestrator';
 
 const MENU_ID = 'remotrix-download-link';
 
+type MessageKey = Parameters<typeof browser.i18n.getMessage>[0];
+const t = (key: MessageKey, ...subs: string[]): string =>
+  browser.i18n.getMessage(key, subs);
+
 interface MenuMessage {
   type: 'remotrix/add-from-context';
   payload: AddPayload;
@@ -89,7 +93,7 @@ async function ensureContextMenu(): Promise<void> {
     await b.contextMenus.removeAll();
     await b.contextMenus.create({
       id: MENU_ID,
-      title: '用 Remotrix 下载',
+      title: t('menuDownload'),
       contexts: ['link'],
     });
   } catch (err) {
@@ -112,7 +116,7 @@ export default defineBackground(() => {
       const url = info.linkUrl;
       if (!url) return;
       if (!isSupportedScheme(url)) {
-        await notify('Remotrix', `不支持的协议: ${url}`);
+        await notify('Remotrix', `${t('unsupportedProtocol')}${url}`);
         return;
       }
       const settings = await loadSettings();
@@ -126,14 +130,14 @@ export default defineBackground(() => {
       const result = await addDownload({ url, referer }, settings);
       if (result.ok && result.data) {
         if (result.data.action === 'added') {
-          await notify('Remotrix', '已添加到下载列表');
+          await notify('Remotrix', t('addedToQueue'));
         } else if (result.data.action === 'prompt') {
-          await notify('Remotrix', '已在 Remotrix 中打开添加对话框');
+          await notify('Remotrix', t('openedAddDialog'));
         } else {
-          await notify('Remotrix', `错误: ${result.data.message ?? '未知错误'}`);
+          await notify('Remotrix', `${t('errorPrefix')}${result.data.message ?? t('unknownError')}`);
         }
       } else {
-        await notify('Remotrix', `提交失败: ${result.error ?? '未知错误'}`);
+        await notify('Remotrix', `${t('submitFailed')}${result.error ?? t('unknownError')}`);
       }
     });
 
@@ -168,7 +172,7 @@ export default defineBackground(() => {
               default: {
                 const exhaustive: never = message;
                 void exhaustive;
-                sendResponse({ ok: false, error: '未知消息类型' });
+                sendResponse({ ok: false, error: t('unknownMessageType') });
               }
             }
           } catch (err) {

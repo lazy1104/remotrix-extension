@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- 界面与文本国际化（i18n）：新增中英双语文案（`_locales/zh_CN`、`_locales/en`），
+  弹窗、选项页、右键菜单、系统通知及扩展名称/描述随浏览器界面语言自动切换；
+  `default_locale` 为 `zh_CN`。
 - 弹窗状态实时刷新：打开期间每 1s 自动重新拉取 `/stat`，下载/上传速度与任务数随
   Remotrix 变化即时更新（含防重入，避免并发请求乱序）。
 - 弹窗「打开应用」按钮：经 OS 自定义协议 `remotrix://open` 调起 Remotrix 桌面窗口

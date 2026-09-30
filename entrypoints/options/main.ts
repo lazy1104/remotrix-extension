@@ -1,5 +1,8 @@
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type ExtensionSettings } from '@/lib/settings';
 
+const t = (key: Parameters<typeof browser.i18n.getMessage>[0]): string =>
+  browser.i18n.getMessage(key);
+
 const form = document.getElementById('settings-form') as HTMLFormElement;
 const hostEl = document.getElementById('host') as HTMLInputElement;
 const portEl = document.getElementById('port') as HTMLInputElement;
@@ -40,9 +43,9 @@ form.addEventListener('submit', async (e) => {
   saveBtn.disabled = true;
   try {
     await saveSettings(next);
-    setStatus('已保存', 'ok');
+    setStatus(t('saved'), 'ok');
   } catch (err) {
-    setStatus(`保存失败: ${err instanceof Error ? err.message : String(err)}`, 'err');
+    setStatus(`${t('saveFailed')}${err instanceof Error ? err.message : String(err)}`, 'err');
   } finally {
     saveBtn.disabled = false;
   }
@@ -50,18 +53,18 @@ form.addEventListener('submit', async (e) => {
 
 testBtn.addEventListener('click', async () => {
   testBtn.disabled = true;
-  setStatus('测试连接中…');
+  setStatus(t('testing'));
   try {
     const next = readForm();
     const res = await browser.runtime.sendMessage({ type: 'remotrix/ping' });
     if (res?.ok && res.data) {
-      setStatus(`连接成功，Remotrix 版本: ${(res.data as { version: string }).version}`, 'ok');
+      setStatus(`${t('connectedVersion')}${(res.data as { version: string }).version}`, 'ok');
     } else {
-      setStatus(`连接失败: ${res?.error ?? '未知错误'}`, 'err');
+      setStatus(`${t('connFailed')}${res?.error ?? t('unknownError')}`, 'err');
     }
     void next;
   } catch (err) {
-    setStatus(`连接失败: ${err instanceof Error ? err.message : String(err)}`, 'err');
+    setStatus(`${t('connFailed')}${err instanceof Error ? err.message : String(err)}`, 'err');
   } finally {
     testBtn.disabled = false;
   }

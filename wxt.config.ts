@@ -8,9 +8,10 @@ export default defineConfig({
     '@/lib': fileURLToPath(new URL('./src/lib', import.meta.url)),
   },
   manifest: ({ browser }) => ({
-    name: 'Remotrix 浏览器接管',
+    name: '__MSG_extName__',
     short_name: 'Remotrix',
-    description: '把链接、下载一键发送到本地 Remotrix 下载管理器',
+    description: '__MSG_extDescription__',
+    default_locale: 'zh_CN',
     permissions:
       browser === 'firefox'
         ? ['contextMenus', 'storage', 'downloads', 'webRequest', 'webRequestBlocking']
@@ -27,7 +28,7 @@ export default defineConfig({
       128: 'icon/icon-128.png',
     },
     action: {
-      default_title: 'Remotrix 浏览器接管',
+      default_title: '__MSG_extName__',
       default_popup: 'popup/index.html',
       default_icon: {
         16: 'icon/icon-16.png',

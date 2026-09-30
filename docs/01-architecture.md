@@ -14,7 +14,10 @@ remotrix-extension/
 ├── scripts/
 │   └── resize-icons.mjs        # 由 remotrix/assets/icon.png 缩放
 ├── public/
-│   └── icon/                   # icon-16/32/48/128/256.png
+│   ├── icon/                   # icon-16/32/48/128/256.png
+│   └── _locales/               # 中英双语 messages.json（popup/options/菜单/通知）
+│       ├── zh_CN/messages.json
+│       └── en/messages.json
 ├── docs/
 │   ├── 00-overview.md
 │   ├── 01-architecture.md      # 本文件
@@ -172,6 +175,14 @@ interface ExtensionSettings {
 - Firefox：附加 `browser_specific_settings.gecko.id`（`remotrix-extension@remotrix.local`）
   + `strict_min_version: "109.0"`。
 
-`name: "Remotrix 浏览器接管"`、`short_name: "Remotrix"`、`icons` 16/32/48/128，
+`name: "__MSG_extName__"`、`short_name: "Remotrix"`、`icons` 16/32/48/128，
 `action.default_icon` 同前三个尺寸，`action.default_popup: popup/index.html`，
-`options_ui.open_in_tab: true`。
+`options_ui.open_in_tab: true`。`default_locale: "zh_CN"`。
+
+### 国际化（i18n）
+
+- 文案集中在 `public/_locales/{zh_CN,en}/messages.json`，浏览器按界面语言自动匹配。
+- HTML 静态文本用 `__MSG_xxx__` 占位符；JS/TS 动态文案用 `browser.i18n.getMessage(key[, subs])`
+  （WXT 依据 `default_locale` 生成 key 联合类型，`t()` 辅助函数据此获得类型检查）。
+- `name`/`description` 用 `__MSG_extName__`/`__MSG_extDescription__` 占位符随语言切换；
+  `action.default_title` 由 WXT 从 popup `<title>` 推导（固定 "Remotrix"，属品牌名、中英一致）。

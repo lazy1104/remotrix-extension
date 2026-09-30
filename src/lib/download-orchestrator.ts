@@ -83,20 +83,22 @@ export class DownloadOrchestrator {
     const payload = this.context.buildAddPayload(item);
     const result = await addDownload(payload);
     if (!result.ok) {
-      const message = `下载转交失败（已交给浏览器接管）: ${result.error ?? '未知错误'}`;
+      const message = browser.i18n.getMessage('relayFailed', [result.error ?? 'unknown']);
       this.log('submit-failed', { url: item.url, error: result.error });
       await this.hooks.notify('Remotrix', message);
       return { action: 'skip' };
     }
     if (result.data?.action === 'added') {
       this.log('submit-added', { url: item.url });
-      return { action: 'ok', message: '已接管浏览器下载' };
+      return { action: 'ok', message: browser.i18n.getMessage('relayHandled') };
     }
     if (result.data?.action === 'prompt') {
       this.log('submit-prompt', { url: item.url });
-      return { action: 'ok', message: '已发送到 Remotrix' };
+      return { action: 'ok', message: browser.i18n.getMessage('relaySent') };
     }
-    const message = `下载转交未完成（已交给浏览器接管）: ${result.data?.message ?? '未知返回'}`;
+    const message = browser.i18n.getMessage('relayIncomplete', [
+      result.data?.message ?? 'unknown',
+    ]);
     this.log('submit-other', { url: item.url, msg: result.data?.message });
     await this.hooks.notify('Remotrix', message);
     return { action: 'skip' };
