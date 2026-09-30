@@ -180,6 +180,7 @@ export default defineBackground(() => {
     );
 
     const downloadsApi = b.downloads as typeof browser.downloads | undefined;
+    const HANDLED_KEY = 'remotrix.handledDownloadIds';
     const context = new DownloadContext();
     const orchestrator = new DownloadOrchestrator(context, {
       cancel: async (id) => {
@@ -189,6 +190,14 @@ export default defineBackground(() => {
         await downloadsApi?.erase(query);
       },
       notify,
+      readHandledIds: async () => {
+        const stored = await b.storage?.local?.get(HANDLED_KEY);
+        const raw = stored?.[HANDLED_KEY];
+        return Array.isArray(raw) ? (raw as Array<{ id: number; at: number }>) : [];
+      },
+      writeHandledIds: async (entries) => {
+        await b.storage?.local?.set({ [HANDLED_KEY]: entries });
+      },
     });
 
     const isFirefox = (import.meta.env as { FIREFOX?: boolean }).FIREFOX === true;
@@ -215,11 +224,15 @@ export default defineBackground(() => {
         ) => void;
       };
       const ffApi = b.webRequest as unknown as { onHeadersReceived?: FirefoxHeadersReceived };
-      ffApi.onHeadersReceived?.addListener(
-        (details) => orchestrator.handleFirefoxResponse(details),
-        { urls: ['http://*/*', 'https://*/*'], types: ['main_frame', 'sub_frame'] },
-        ['blocking', 'responseHeaders', 'extraHeaders'],
-      );
+      try {
+        ffApi.onHeadersReceived?.addListener(
+          (details) => orchestrator.handleFirefoxResponse(details),
+          { urls: ['http://*/*', 'https://*/*'], types: ['main_frame', 'sub_frame'] },
+          ['blocking', 'responseHeaders'],
+        );
+      } catch (err) {
+        console.warn('[remotrix][download] firefox response hook failed:', err);
+      }
     }
 
     const applySettings = async (): Promise<void> => {
@@ -239,6 +252,11 @@ export default defineBackground(() => {
     downloadsApi?.onCreated?.addListener((item) => {
       void (async () => {
         const settings = await loadSettings();
+        console.log('[remotrix][download] created', {
+          url: item.url,
+          state: item.state,
+          intercept: settings.interceptDownloads,
+        });
         if (!settings.interceptDownloads) return;
         await orchestrator.handleCreated({
           id: item.id,

@@ -184,12 +184,14 @@ button,
   gap: 5px;
 }
 
-.actions > button {
-  flex: 1;
+.actions > * {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  white-space: nowrap;
 }
 
 .open-app {
-  flex: 1;
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;

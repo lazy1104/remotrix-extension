@@ -95,12 +95,15 @@ downloads 拦截做法：
 
 - **Chrome / Firefox 统一入口**：`downloads.onCreated` → `DownloadOrchestrator.handleCreated()`
   （`downloads` 事件在浏览器已创建/开始下载后才触发，属于“补救式”接管）。流程：
-  1. `state === 'in_progress'` 门控，跳过 Service Worker 重启后重放的历史项；
-  2. `isSupportedScheme` 只拦 http(s)/ftp，其它放行；
-  3. 组装 `AddPayload`（见下）调用 `/add`；
-  4. **成功**（`action='added'`）→ `downloads.cancel(id)` + `downloads.erase({id})` 双清，
+  1. `isSupportedScheme` 只拦 http(s)/ftp，其它放行；
+  2. 组装 `AddPayload`（见下）调用 `/add`；
+  3. **成功**（`action='added'` 或 `'prompt'`——后者 Remotrix 已打开添加对话框/接受 URL）→
+     `downloads.cancel(id)`（仅当 `state==='in_progress'` 可中断时）+ 一律 `downloads.erase({id})`，
      再通知；
-  5. **失败**（桌面不可达等）→ 绝不 cancel，交给浏览器继续下载，并通知失败原因。
+  4. **失败**（桌面不可达等）→ 绝不 cancel，交给浏览器继续下载，并通知失败原因。
+  5. **去重**：持久化 `remotrix.handledDownloadIds`（`{id,at}`，1h TTL、上限 2000），跳过
+     Service Worker 重启后重放的历史项；不再以 `state` 判断是否转发（Chrome 另存为项常以
+     `interrupted` 进入，不能被 `state` 挡掉）。
 - **请求上下文转发**：`src/lib/download-context.ts` 用 `webRequest.onBeforeSendHeaders`
   捕获待下载请求的 Cookie / User-Agent / 请求头，`onHeadersReceived` 读
   `Content-Disposition` 真实文件名；`buildAddPayload` 把这些（含 `finalUrl`、`referer`）
@@ -113,6 +116,10 @@ downloads 拦截做法：
 
 注意：
 
+- 诊断：`downloads.onCreated` 入口每项打印 `[remotrix][download] created {url,state,intercept}`，
+  各决策点打印 `skip-scheme` / `skip-replay` / `submit-added` / `submit-prompt` / `submit-failed` /
+  `submit-other`，用于排查“完全没接管”等环境问题（没打印=扩展未生效或 onCreated 未触发；
+  `intercept:false`=开关未开）。
 - Chrome/Firefox 原生「另存为」对话框属于浏览器 UI，MV3 无法在确认前劫持；
   `onCreated` 仍在其后触发。小体积图片若已在确认后瞬间下载完成，`cancel()` 对已完成项
   失败，用户所选本地文件可能残留——仅下载条/历史被清 + Remotrix 拿到全量任务，属已知限制。
