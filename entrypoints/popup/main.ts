@@ -15,6 +15,9 @@ const interceptEl = document.getElementById('intercept-downloads') as HTMLInputE
 
 let currentSettings: ExtensionSettings | null = null;
 
+const REFRESH_INTERVAL_MS = 1000;
+let refreshing = false;
+
 function setState(state: 'ok' | 'warn' | 'err' | 'unknown'): void {
   dot.dataset.state = state;
 }
@@ -28,14 +31,20 @@ function paintStat(stat: StatResponse): void {
 }
 
 async function refreshStat(): Promise<void> {
-  const res = await browser.runtime.sendMessage({ type: 'remotrix/stat' });
-  if (res?.ok && res.data) {
-    paintStat(res.data as StatResponse);
-    setState('ok');
-  } else {
-    setState('err');
-    pauseBtn.disabled = true;
-    resumeBtn.disabled = true;
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    const res = await browser.runtime.sendMessage({ type: 'remotrix/stat' });
+    if (res?.ok && res.data) {
+      paintStat(res.data as StatResponse);
+      setState('ok');
+    } else {
+      setState('err');
+      pauseBtn.disabled = true;
+      resumeBtn.disabled = true;
+    }
+  } finally {
+    refreshing = false;
   }
 }
 
@@ -96,4 +105,5 @@ void (async () => {
     interceptEl.checked = settings.interceptDownloads;
   }
   await refreshStat();
+  setInterval(() => void refreshStat(), REFRESH_INTERVAL_MS);
 })();

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- 弹窗状态实时刷新：打开期间每 1s 自动重新拉取 `/stat`，下载/上传速度与任务数随
+  Remotrix 变化即时更新（含防重入，避免并发请求乱序）。
 - 弹窗「打开应用」按钮：经 OS 自定义协议 `remotrix://open` 调起 Remotrix 桌面窗口
   （应用关闭时启动、运行中时聚焦）。无新增 manifest 权限。
 - 弹窗「接管浏览器下载」快速开关：实时持久化 `interceptDownloads`
