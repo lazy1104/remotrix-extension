@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- 弹窗「打开应用」按钮：经 OS 自定义协议 `remotrix://open` 调起 Remotrix 桌面窗口
+  （应用关闭时启动、运行中时聚焦）。无新增 manifest 权限。
+- 弹窗「接管浏览器下载」快速开关：实时持久化 `interceptDownloads`
+  （原仅选项页可改），与选项页双向同步。
+
+## [0.1.0] - 2025-XX-XX (scaffold)
+
+### Added
 - 扩展脚手架：WXT + TypeScript，单代码库同时构建 Chrome MV3 与 Firefox MV3。
 - 后台服务（`entrypoints/background.ts`）：右键链接「用 Remotrix 下载」菜单项、
   与本地 Remotrix HTTP 服务的唯一通信点、`runtime.onMessage` 路由。

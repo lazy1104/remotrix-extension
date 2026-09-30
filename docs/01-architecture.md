@@ -27,7 +27,7 @@ remotrix-extension/
 └── entrypoints/
     ├── background.ts           # 后台：菜单 + 消息路由 + 可选下载拦截
     ├── content.ts              # 占位，默认未注入
-    ├── popup/                  # 弹窗：状态 + stat + pause/resume-all
+    ├── popup/                  # 弹窗：状态 + stat + pause/resume-all + 打开应用 + 接管下载开关
     └── options/                # 选项页：表单 + 测试连接
 ```
 
@@ -65,7 +65,28 @@ page → contextmenu "用 Remotrix 下载"
 
 每个消息处理器返回 `true`（异步 `sendResponse`）。
 
-### 下载接管（可选）
+### 打开应用（弹窗快捷入口）
+
+弹窗提供「打开应用」按钮，点击后浏览器导航到 `remotrix://open`。该 URL 由
+Remotrix 在 OS 注册的自定义协议处理器接管：
+
+- 应用关闭：OS 启动 Remotrix 可执行文件并把窗口拉起来。
+- 应用运行中（含隐藏到托盘）：次实例被 `app_single_instance::notify_if_running`
+  拦截，通知主实例 `Message::ShowRequested`，窗口恢复/聚焦，次实例退出。
+
+一条路径覆盖开/关两态，扩展无需新增 manifest 权限（浏览器以用户手势打开
+外部协议）。具体协议注册与入参处理在 Remotrix 侧实现（`install_desktop_file`
+扩展 MimeType / Windows 注册表 / macOS Info.plist）。
+
+## 接管下载快速开关（弹窗）
+
+`interceptDownloads` 默认仅在选项页可调，弹窗现提供快速开关：
+
+- 启动时通过 `remotrix/settings/get` 读取当前值并渲染 switch。
+- 切换 → 乐观更新 + `remotrix/settings/save` 持久化；失败回滚 UI。
+- 后台 `downloads.onCreated` 已读同一字段，无需改动。
+
+## 下载接管（可选）
 
 仅在选项页 `interceptDownloads=true` 时启用。`downloads.onCreated` 监听浏览器原生
 下载，仅对 `http(s)/ftp` 链接调用 `addDownload`，成功后 `downloads.removeFile()`

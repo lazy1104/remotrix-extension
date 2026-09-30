@@ -23,9 +23,15 @@
       </section>
       <p id="message" class="message" hidden></p>
       <div class="actions">
+        <a id="open-app" class="btn" href="remotrix://open" target="_blank" rel="noopener noreferrer">打开应用</a>
         <button type="button" id="pause-all">全部暂停</button>
         <button type="button" id="resume-all">全部恢复</button>
       </div>
+      <label class="switch">
+        <input id="intercept-downloads" type="checkbox" />
+        <span class="track"></span>
+        <span class="switch-label">接管浏览器下载</span>
+      </label>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

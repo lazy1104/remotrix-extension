@@ -37,8 +37,10 @@
 
 - 右键「用 Remotrix 下载」菜单（`contextMenus`，`link`）。
 - 选项页：host / port / secret / autoSubmit / interceptDownloads，「测试连接」。
-- 工具栏弹窗：连接状态、`/stat`、`/pause-all`、`/resume-all`。
-- 可选：浏览器下载拦截（默认关闭，由用户在选项页开启）。
+- 工具栏弹窗：连接状态、`/stat`、`/pause-all`、`/resume-all`、`打开应用`（经
+  OS 自定义协议 `remotrix://open` 调起桌面窗口，覆盖关闭/运行两态）、「接管
+  浏览器下载」快速开关（与选项页双向同步）。
+- 可选：浏览器下载拦截（默认关闭，可由弹窗或选项页开关控制）。
 
 ## 不在 v1 范围
 

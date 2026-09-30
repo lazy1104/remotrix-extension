@@ -1,5 +1,6 @@
 import type { StatResponse } from '@/lib/remotrix-api';
 import { formatCount, formatSpeed } from '@/lib/stat-format';
+import type { ExtensionSettings } from '@/lib/settings';
 
 const dot = document.getElementById('status-dot') as HTMLElement;
 const dlSpeed = document.getElementById('download-speed') as HTMLElement;
@@ -12,6 +13,9 @@ const message = document.getElementById('message') as HTMLElement;
 const pauseBtn = document.getElementById('pause-all') as HTMLButtonElement;
 const resumeBtn = document.getElementById('resume-all') as HTMLButtonElement;
 const openOptions = document.getElementById('open-options') as HTMLAnchorElement;
+const interceptEl = document.getElementById('intercept-downloads') as HTMLInputElement;
+
+let currentSettings: ExtensionSettings | null = null;
 
 function setState(state: 'ok' | 'warn' | 'err' | 'unknown', text?: string): void {
   dot.dataset.state = state;
@@ -59,6 +63,39 @@ async function callAction(type: 'remotrix/pause-all' | 'remotrix/resume-all'): P
   resumeBtn.disabled = false;
 }
 
+async function loadSettings(): Promise<ExtensionSettings | null> {
+  const res = await browser.runtime.sendMessage({ type: 'remotrix/settings/get' });
+  if (res?.ok && res.data) {
+    return res.data as ExtensionSettings;
+  }
+  return null;
+}
+
+interceptEl.addEventListener('change', async () => {
+  if (!currentSettings) return;
+  const next = { ...currentSettings, interceptDownloads: interceptEl.checked };
+  const previous = currentSettings.interceptDownloads;
+  interceptEl.disabled = true;
+  try {
+    const res = await browser.runtime.sendMessage({
+      type: 'remotrix/settings/save',
+      settings: next,
+    });
+    if (res?.ok) {
+      currentSettings = next;
+      setState('ok', next.interceptDownloads ? '已开启接管浏览器下载' : '已关闭接管浏览器下载');
+    } else {
+      interceptEl.checked = previous;
+      setState('err', res?.error ?? '保存失败');
+    }
+  } catch (err) {
+    interceptEl.checked = previous;
+    setState('err', err instanceof Error ? err.message : String(err));
+  } finally {
+    interceptEl.disabled = false;
+  }
+});
+
 openOptions.addEventListener('click', (e) => {
   e.preventDefault();
   void browser.runtime.openOptionsPage();
@@ -67,4 +104,11 @@ openOptions.addEventListener('click', (e) => {
 pauseBtn.addEventListener('click', () => void callAction('remotrix/pause-all'));
 resumeBtn.addEventListener('click', () => void callAction('remotrix/resume-all'));
 
-void refreshStat();
+void (async () => {
+  const settings = await loadSettings();
+  if (settings) {
+    currentSettings = settings;
+    interceptEl.checked = settings.interceptDownloads;
+  }
+  await refreshStat();
+})();
