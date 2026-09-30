@@ -23,6 +23,8 @@ remotrix-extension/
 ├── src/lib/                    # 跨 entrypoint 复用
 │   ├── settings.ts             # 配置 + getBaseUrl + 协议白名单
 │   ├── remotrix-api.ts         # ping / stat / add / pause-all / resume-all
+│   ├── download-context.ts     # webRequest 请求头/Cookie/文件名捕获 + 组装 AddPayload
+│   ├── download-orchestrator.ts# downloads 接管编排（onCreated + Firefox 预拦截）
 │   └── stat-format.ts          # 字节、速度格式化
 └── entrypoints/
     ├── background.ts           # 后台：菜单 + 消息路由 + 可选下载拦截
@@ -88,14 +90,44 @@ Remotrix 在 OS 注册的自定义协议处理器接管：
 
 ## 下载接管（可选）
 
-仅在选项页 `interceptDownloads=true` 时启用。`downloads.onCreated` 监听浏览器原生
-下载，仅对 `http(s)/ftp` 链接调用 `addDownload`，成功后 `downloads.removeFile()`
-（或 `downloads.cancel()`）丢弃浏览器端项。注意：
+仅在选项页/弹窗 `interceptDownloads=true` 时启用。机制参考 motrix-next-extension 的
+downloads 拦截做法：
 
-- 只接管支持协议（`isSupportedScheme`），其它放行。
-- 不处理 `saveAs` 弹框与 `private network access` 提示；如弹框已打开，移除会失败，
-  fallback `cancel()`。
+- **Chrome / Firefox 统一入口**：`downloads.onCreated` → `DownloadOrchestrator.handleCreated()`
+  （`downloads` 事件在浏览器已创建/开始下载后才触发，属于“补救式”接管）。流程：
+  1. `state === 'in_progress'` 门控，跳过 Service Worker 重启后重放的历史项；
+  2. `isSupportedScheme` 只拦 http(s)/ftp，其它放行；
+  3. 组装 `AddPayload`（见下）调用 `/add`；
+  4. **成功**（`action='added'`）→ `downloads.cancel(id)` + `downloads.erase({id})` 双清，
+     再通知；
+  5. **失败**（桌面不可达等）→ 绝不 cancel，交给浏览器继续下载，并通知失败原因。
+- **请求上下文转发**：`src/lib/download-context.ts` 用 `webRequest.onBeforeSendHeaders`
+  捕获待下载请求的 Cookie / User-Agent / 请求头，`onHeadersReceived` 读
+  `Content-Disposition` 真实文件名；`buildAddPayload` 把这些（含 `finalUrl`、`referer`）
+  一并发给 Remotrix，使桌面端下载与浏览器等价（登录态/会话 cookie 可用）。
+- **浏览器下载条**：Chrome 用 `downloads.ui` 权限在接管开启时 `setUIOptions({enabled:false})`
+  隐藏下载条，观感上像完全接管；关闭接管时恢复。
+- **Firefox 附件预拦截**：Firefox 用**阻塞式** `webRequest.onHeadersReceived`（配合
+  `webRequestBlocking`），对 `Content-Disposition: attachment` 的附件在保存框弹出前
+  调用 `/add` 成功后 `{cancel:true}`，是唯一真正“先拦”的路径。
+
+注意：
+
+- Chrome/Firefox 原生「另存为」对话框属于浏览器 UI，MV3 无法在确认前劫持；
+  `onCreated` 仍在其后触发。小体积图片若已在确认后瞬间下载完成，`cancel()` 对已完成项
+  失败，用户所选本地文件可能残留——仅下载条/历史被清 + Remotrix 拿到全量任务，属已知限制。
+- 纯图片（无 `Content-Disposition: attachment`）不走 Firefox 预拦截路径，仍走 `onCreated` 补救。
 - `magnet/ed2k/thunder` 浏览器侧不会触发下载事件，本路径不适用。
+
+### 权限与隐私
+
+为读取下载请求头/隐藏下载条，`wxt.config.ts` 新增权限：
+
+- Chrome：`webRequest`、`downloads.ui`；Firefox：`webRequest`、`webRequestBlocking`。
+- 两者 `host_permissions` 增加 `http://*/*`、`https://*/*`（观察下载请求头所需；
+  保留 `127.0.0.1`/`localhost` loopback 供 fetch Remotrix）。
+- 仅当 `interceptDownloads=true` 且 URL 为 http(s) 时才捕获/转发请求头上下文，捕获带 5 分钟 TTL 上限并定期清理。
+- 未使用 `cookies` API 权限：cookie 直接从被观察请求头取得。
 
 ## API client 设计
 

@@ -7,6 +7,8 @@ import {
   type AddPayload,
 } from '@/lib/remotrix-api';
 import { isSupportedScheme, loadSettings, saveSettings } from '@/lib/settings';
+import { DownloadContext, type WebRequestLike } from '@/lib/download-context';
+import { DownloadOrchestrator } from '@/lib/download-orchestrator';
 
 const MENU_ID = 'remotrix-download-link';
 
@@ -178,27 +180,74 @@ export default defineBackground(() => {
     );
 
     const downloadsApi = b.downloads as typeof browser.downloads | undefined;
-    downloadsApi?.onCreated?.addListener?.((item) => {
+    const context = new DownloadContext();
+    const orchestrator = new DownloadOrchestrator(context, {
+      cancel: async (id) => {
+        await downloadsApi?.cancel(id);
+      },
+      erase: async (query) => {
+        await downloadsApi?.erase(query);
+      },
+      notify,
+    });
+
+    const isFirefox = (import.meta.env as { FIREFOX?: boolean }).FIREFOX === true;
+    const isChrome = (import.meta.env as { CHROME?: boolean }).CHROME === true;
+
+    context.registerListeners(b.webRequest as unknown as WebRequestLike | undefined);
+
+    const setShelfHidden = async (hidden: boolean): Promise<void> => {
+      if (!isChrome || !downloadsApi) return;
+      const uiTyper = downloadsApi as unknown as {
+        setUIOptions?: (opts: { enabled: boolean }) => Promise<void>;
+      };
+      await uiTyper.setUIOptions?.({ enabled: !hidden }).catch(() => undefined);
+    };
+
+    if (isFirefox) {
+      type FirefoxHeadersReceived = {
+        addListener: (
+          cb: (
+            details: { url: string; responseHeaders?: Array<{ name?: string; value?: string }> },
+          ) => Promise<{ cancel: boolean } | undefined>,
+          filter: { urls: string[]; types?: string[] },
+          extraInfoSpec?: string[],
+        ) => void;
+      };
+      const ffApi = b.webRequest as unknown as { onHeadersReceived?: FirefoxHeadersReceived };
+      ffApi.onHeadersReceived?.addListener(
+        (details) => orchestrator.handleFirefoxResponse(details),
+        { urls: ['http://*/*', 'https://*/*'], types: ['main_frame', 'sub_frame'] },
+        ['blocking', 'responseHeaders', 'extraHeaders'],
+      );
+    }
+
+    const applySettings = async (): Promise<void> => {
+      const settings = await loadSettings();
+      context.enabled = settings.interceptDownloads;
+      await setShelfHidden(settings.interceptDownloads);
+    };
+
+    b.storage?.onChanged?.addListener((changes, area) => {
+      if (area !== 'local') return;
+      if (!(changes['remotrix.settings']?.newValue)) return;
+      void applySettings();
+    });
+
+    void applySettings();
+
+    downloadsApi?.onCreated?.addListener((item) => {
       void (async () => {
         const settings = await loadSettings();
         if (!settings.interceptDownloads) return;
-        const url = item.url;
-        if (!url || !url.startsWith('http')) return;
-        if (!isSupportedScheme(url)) return;
-        if (!downloadsApi) return;
-        const result = await addDownload({ url }, settings);
-        if (result.ok && result.data?.action === 'added') {
-          try {
-            await downloadsApi.removeFile(item.id);
-          } catch {
-            try {
-              await downloadsApi.cancel(item.id);
-            } catch (err) {
-              console.warn('[remotrix] discard download failed:', err);
-            }
-          }
-          await notify('Remotrix', '已接管浏览器下载');
-        }
+        await orchestrator.handleCreated({
+          id: item.id,
+          url: item.url,
+          finalUrl: item.finalUrl,
+          filename: item.filename,
+          referrer: item.referrer,
+          state: item.state,
+        });
       })();
     });
   } catch (err) {

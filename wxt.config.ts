@@ -11,9 +11,15 @@ export default defineConfig({
     name: 'Remotrix 浏览器接管',
     short_name: 'Remotrix',
     description: '把链接、下载一键发送到本地 Remotrix 下载管理器',
-    permissions: ['contextMenus', 'storage', 'downloads'],
-    host_permissions:
-      browser === 'firefox' ? [] : ['http://127.0.0.1:*/', 'http://localhost:*/'],
+    permissions:
+      browser === 'firefox'
+        ? ['contextMenus', 'storage', 'downloads', 'webRequest', 'webRequestBlocking']
+        : ['contextMenus', 'storage', 'downloads', 'webRequest', 'downloads.ui'],
+    host_permissions: [
+      ...(browser === 'firefox' ? [] : ['http://127.0.0.1:*/', 'http://localhost:*/']),
+      'http://*/*',
+      'https://*/*',
+    ],
     icons: {
       16: 'icon/icon-16.png',
       32: 'icon/icon-32.png',
