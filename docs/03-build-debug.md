@@ -1,0 +1,67 @@
+# 03 — Build & Debug
+
+## 命令一览
+
+| 命令 | 作用 |
+|---|---|
+| `pnpm install` | 安装依赖（Node ≥ 20） |
+| `pnpm prepare` | `wxt prepare`：生成 `.wxt/tsconfig.json` 与 `.wxt/types/*` |
+| `pnpm typecheck` | `wxt typecheck`：跨 chrome/firefox 两套类型 |
+| `pnpm dev:chrome` / `dev:firefox` | 监听源码，构建产物到 `.output/chrome-mv3` / `.output/firefox-mv3`；修改自动重载 |
+| `pnpm build:chrome` / `build:firefox` | 生产构建 |
+| `pnpm zip:chrome` / `zip:firefox` | 打包为 zip（用于商店上传） |
+| `pnpm icons` | 从 `remotrix/assets/icon.png` 重新生成 `public/icon/*.png` |
+
+## 加载到浏览器（开发版）
+
+### Chrome / Edge / Brave
+
+1. `pnpm dev:chrome`（或 `pnpm build:chrome`）。
+2. `chrome://extensions` → 打开「开发者模式」→ 「加载已解压的扩展程序」。
+3. 选择 `.output/chrome-mv3`（dev 直接选择该目录即可，无需打包）。
+4. 修改源码后 WXT 会自动重建，扩展页点击 ↻ 重载。
+
+### Firefox
+
+**本地调试**：Firefox（尤其 Zen / Firefox < 130）临时载入 MV3 时 WXT 输出的
+`background.scripts` 会触发 `_generated_background_page.html` 加载 `background.js`
+失败。当前**推荐先用 MV2 做本地调试**：
+
+```bash
+pnpm build:firefox-mv2     # → .output/firefox-mv2/
+pnpm zip:firefox-mv2       # → .output/remotrix-extension-<version>-firefox-mv2.zip
+```
+
+`about:debugging#/runtime/this-firefox` → 「临时载入附加组件」→ 选择
+`.output/firefox-mv2/manifest.json`。
+
+**Firefox 商店发布**：Firefox AMO 自 2024 年起要求 MV3，但 MV3 在本地 temp
+loading 仍有兼容问题。本仓库**发布前需另行把 MV3 切到
+`background.service_worker`**（Firefox 128+ 支持，Zen 1.22 = Firefox 156 满足）；
+当前 `pnpm build:firefox` / `pnpm zip:firefox` 走 MV3 + `background.scripts`，
+仅用于 CI / 商店构建，不建议本地临时载入测试。
+
+**`build`/`zip` 脚本都会**自动把 `popup.html` / `options.html` 里
+`/chunks/...`、`/assets/...` 改写为 `./chunks/...`、`./assets/...`，否则
+Firefox `moz-extension://` 页面解析失败。
+
+## 调试技巧
+
+- 后台脚本：`chrome://extensions` → 「服务工作者」；Firefox 「临时载入」页点击
+  「检查」打开 DevTools。
+- 弹窗：在扩展列表找到本扩展，点击「弹窗页 → 检查」即可 inspect popup DOM。
+- 选项页：右键选项页 → 「检查」。
+- API 调用：在后台 DevTools Console 看 `[remotrix]` 前缀日志；
+  `notifications.create` 失败会被 `console.warn` 记录。
+
+## 端到端冒烟
+
+1. 启动 Remotrix 桌面端，进入「设置 → 高级 → 浏览器接管」打开启用，记录端口 / 密钥。
+2. 扩展选项页填入对应值，点「测试连接」应返回 `连接成功，Remotrix 版本: ...`。
+3. 在任意页面右键一个 `https://` 链接 → 「用 Remotrix 下载」，应弹出「已添加」。
+4. Remotrix 桌面端应出现任务；如开启了「在 Remotrix 中显示添加对话框」则提示
+   `action:"prompt"`。
+5. 弹窗应显示六个统计字段；点「全部暂停」/「全部恢复」状态应随之变化。
+
+> Remotrix 默认关闭浏览器接管；若「测试连接」返回 `network` 错误，确认 Remotrix
+> 侧服务已通过「应用」按钮热重启。

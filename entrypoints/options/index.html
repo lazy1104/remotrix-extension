@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Remotrix 设置</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Remotrix 浏览器接管</h1>
+      <p class="hint">在此配置 Remotrix 桌面端的「高级 → 浏览器接管」中提供的地址与密钥。</p>
+
+      <form id="settings-form">
+        <label>
+          <span>主机</span>
+          <input id="host" type="text" inputmode="text" autocomplete="off" required />
+          <small>通常为 <code>127.0.0.1</code></small>
+        </label>
+        <label>
+          <span>端口</span>
+          <input id="port" type="number" min="1024" max="65535" step="1" required />
+          <small>Remotrix 默认 <code>29110</code></small>
+        </label>
+        <label>
+          <span>密钥 (secret)</span>
+          <input id="secret" type="password" autocomplete="off" placeholder="Remotrix 中复制" />
+          <small>留空 = 免鉴权（仅限本地回环）</small>
+        </label>
+
+        <fieldset>
+          <legend>行为</legend>
+          <label class="checkbox">
+            <input id="auto-submit" type="checkbox" />
+            <span>右键提交时跳过确认弹框</span>
+          </label>
+          <label class="checkbox">
+            <input id="intercept-downloads" type="checkbox" />
+            <span>接管浏览器下载（默认关闭，存在循环风险）</span>
+          </label>
+        </fieldset>
+
+        <div class="actions">
+          <button type="submit" id="save">保存</button>
+          <button type="button" id="test">测试连接</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </form>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

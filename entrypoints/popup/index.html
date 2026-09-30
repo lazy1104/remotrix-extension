@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Remotrix</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="dot" id="status-dot" data-state="unknown"></span>
+        <h1>Remotrix</h1>
+        <a id="open-options" href="#" title="打开设置">设置</a>
+      </header>
+      <section id="stat" class="grid" aria-live="polite">
+        <div class="cell"><span class="label">下载</span><span class="value" id="download-speed">—</span></div>
+        <div class="cell"><span class="label">上传</span><span class="value" id="upload-speed">—</span></div>
+        <div class="cell"><span class="label">活动</span><span class="value" id="num-active">—</span></div>
+        <div class="cell"><span class="label">等待</span><span class="value" id="num-waiting">—</span></div>
+        <div class="cell"><span class="label">已停止</span><span class="value" id="num-stopped">—</span></div>
+        <div class="cell"><span class="label">停止(总计)</span><span class="value" id="num-stopped-total">—</span></div>
+      </section>
+      <p id="message" class="message" hidden></p>
+      <div class="actions">
+        <button type="button" id="pause-all">全部暂停</button>
+        <button type="button" id="resume-all">全部恢复</button>
+      </div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

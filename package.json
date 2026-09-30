@@ -1,0 +1,26 @@
+{
+  "name": "remotrix-extension",
+  "version": "0.1.0",
+  "description": "Remotrix 浏览器接管 — 一键把下载任务发送到 Remotrix 桌面下载管理器",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:chrome": "wxt -b chrome",
+    "dev:firefox": "wxt -b firefox",
+    "build:chrome": "wxt build -b chrome && node scripts/fix-html-paths.mjs chrome-mv3",
+    "build:firefox": "wxt build -b firefox --mv3 && node scripts/fix-html-paths.mjs firefox-mv3",
+    "build:firefox-mv2": "wxt build -b firefox --mv2 && node scripts/fix-html-paths.mjs firefox-mv2",
+    "zip:firefox-mv2": "wxt build -b firefox --mv2 && node scripts/fix-html-paths.mjs firefox-mv2 && node scripts/zip-folder.mjs firefox-mv2 remotrix-extension-${npm_package_version}-firefox-mv2",
+    "zip:chrome": "wxt build -b chrome && node scripts/fix-html-paths.mjs chrome-mv3 && node scripts/zip-folder.mjs chrome-mv3 remotrix-extension-${npm_package_version}-chrome",
+    "zip:firefox": "wxt build -b firefox --mv3 && node scripts/fix-html-paths.mjs firefox-mv3 && node scripts/zip-folder.mjs firefox-mv3 remotrix-extension-${npm_package_version}-firefox",
+    "typecheck": "tsc --noEmit",
+    "prepare": "wxt prepare",
+    "icons": "node scripts/resize-icons.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "sharp": "^0.33.5",
+    "typescript": "^5.7.2",
+    "wxt": "^0.20.27"
+  }
+}

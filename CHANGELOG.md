@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- 扩展脚手架：WXT + TypeScript，单代码库同时构建 Chrome MV3 与 Firefox MV3。
+- 后台服务（`entrypoints/background.ts`）：右键链接「用 Remotrix 下载」菜单项、
+  与本地 Remotrix HTTP 服务的唯一通信点、`runtime.onMessage` 路由。
+- 选项页：配置 host / port / secret / autoSubmit / interceptDownloads，含「测试连接」。
+- 工具栏弹窗：连接状态指示、`/stat` 六字段展示、「全部暂停 / 全部恢复」。
+- `src/lib/settings.ts`：默认配置、`storage.local` 读写、`getBaseUrl` /
+  `buildAuthHeaders` / `isSupportedScheme` 工具函数。
+- `src/lib/remotrix-api.ts`：统一封装 `ping` / `stat` / `add` / `pause-all` /
+  `resume-all`，含超时、401 归一、JSON 解析与协议白名单校验。
+- `src/lib/stat-format.ts`：字节 / 速度格式化。
+- 图标：`public/icon/icon-{16,32,48,128,256}.png`，从 Remotrix 主项目
+  `assets/icon.png` 缩放生成，`scripts/resize-icons.mjs` 可复现。
+- 文档：`README.md`、本 `CHANGELOG.md`、`LICENSE`（MIT）、`docs/00-overview.md`
+  至 `docs/03-build-debug.md`、`AGENTS.md`。
+
+### Fixed
+- Firefox（尤其 Zen）临时载入扩展时 `background.js` 加载失败、弹窗进入怪异模式
+  的问题：`scripts/fix-html-paths.mjs` 在 `build:*` / `zip:*` 后把
+  `popup.html` / `options.html` 里 `/chunks/...`、`/assets/...` 改写为相对路径，
+  让 `moz-extension://` 页面能正确解析资源。
+- Firefox 加载扩展时 `host_permissions` 报错「must match the pattern ...」：
+  Firefox match pattern 不允许 host 部分带端口（如 `http://127.0.0.1:*/`）。
+  改为仅 Chrome 启用 `http://127.0.0.1:*/` / `http://localhost:*/`；Firefox 构建
+  省略 `host_permissions`（扩展页面 fetch 由 Remotrix 端 CORS 处理，不依赖此字段）。
+- **Firefox 2025-11-03 起强制要求 `data_collection_permissions`**（之前用
+  `suppressWarnings.firefoxDataCollection: true` 抑制了 WXT 警告，但 Firefox 156
+  会因此**拒绝加载整个扩展**——表现为 `<script>` 加载失败、popup.html 怪异模式、
+  Network 标签完全空。改为 Firefox manifest 显式声明
+  `data_collection_permissions: { required: ['none'] }`（本扩展不收集任何数据），
+  并删除 `suppressWarnings.firefoxDataCollection`。
+
+### Changed
+- Firefox 本地临时载入改用 MV2 包（`pnpm build:firefox-mv2` /
+  `pnpm zip:firefox-mv2`），规避 WXT 0.21.4 MV3 `background.scripts` 在 Zen /
+  Firefox 156 临时载入下 `_generated_background_page.html` 加载
+  `background.js` 失败的问题。`pnpm build:firefox` / `pnpm zip:firefox`
+  仍产出 MV3，供 AMO 商店发布；后续会改为 `background.service_worker` 以彻底
+  支持本地 temp load。
+
+### Fixed
+- `entrypoints/background.ts` 防御性改写：`globalThis.browser / chrome` 解析为
+  局部常量 `b`，若两者均不可用直接 `return` 不抛错；`ensureContextMenu`、
+  `notifications.create` 均包在 try/catch 内，避免 Firefox generated page
+  执行 `defineBackground` 主函数时同步抛错导致 `_generated_background_page.html`
+  报 `<script>` 加载失败。
+- `defineBackground` 主函数体外层加 try/catch 包裹：即使子模块在初始化时
+  同步抛错，也只记 `console.error('[remotrix] background init failed:', err)`，
+  不再冒泡到 WXT virtual `background-entrypoint.mjs` 的 `catch { throw err }`，
+  杜绝 `_generated_background_page.html` 报 `<script>` 加载失败。
+
+### Changed
+- WXT 从 `^0.21.4` 回退到 `^0.20.27`（与 motrix-next-extension / rayburst-connect
+  同主版本线）。WXT 0.21.x 在 `background-entrypoint.mjs` virtual module 里加
+  了 `try { ... } catch (err) { logger.error(...); throw err }` 严格语义，
+  在 Firefox MV3 generated page 中将「同步 throw」归类为 script 加载失败。
+  WXT 0.20.x 行为一致，因此真正的修复点不是版本，而是上面 `entrypoints/background.ts`
+  的 try/catch 包裹；版本同步降级只是为了与上游已知可工作的环境保持一致。
