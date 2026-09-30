@@ -4,23 +4,27 @@ import {
   pauseAll,
   ping,
   resumeAll,
-  type AddPayload,
 } from '@/lib/remotrix-api';
-import { isSupportedScheme, loadSettings, saveSettings } from '@/lib/settings';
+import { isSupportedScheme, loadSettings, saveSettings, type ExtensionSettings } from '@/lib/settings';
 import { DownloadContext, type WebRequestLike } from '@/lib/download-context';
 import { DownloadOrchestrator } from '@/lib/download-orchestrator';
 
 const MENU_ID = 'remotrix-download-link';
 
-type MessageKey = Parameters<typeof browser.i18n.getMessage>[0];
-const t = (key: MessageKey, ...subs: string[]): string =>
-  browser.i18n.getMessage(key, subs);
+const b: typeof browser | undefined =
+  typeof browser !== 'undefined'
+    ? browser
+    : typeof globalThis !== 'undefined' && (globalThis as { chrome?: typeof browser }).chrome
+      ? ((globalThis as { chrome?: typeof browser }).chrome as typeof browser)
+      : undefined;
 
-interface MenuMessage {
-  type: 'remotrix/add-from-context';
-  payload: AddPayload;
-  autoSubmit: boolean;
+if (!b) {
+  console.warn('[remotrix] no browser/chrome global — background will be inert');
 }
+
+type MessageKey = Parameters<NonNullable<typeof b>['i18n']['getMessage']>[0];
+const t = (key: MessageKey, ...subs: string[]): string =>
+  b ? b.i18n.getMessage(key, subs) : '';
 
 interface SettingsMessage {
   type: 'remotrix/settings/get';
@@ -33,6 +37,7 @@ interface SaveSettingsMessage {
 
 interface PingMessage {
   type: 'remotrix/ping';
+  settings?: ExtensionSettings;
 }
 
 interface StatMessage {
@@ -47,38 +52,20 @@ interface ResumeMessage {
   type: 'remotrix/resume-all';
 }
 
-interface AddMessage {
-  type: 'remotrix/add';
-  payload: AddPayload;
-}
-
 type BackgroundRequest =
-  | MenuMessage
   | SettingsMessage
   | SaveSettingsMessage
   | PingMessage
   | StatMessage
   | PauseMessage
-  | ResumeMessage
-  | AddMessage;
-
-const b: typeof browser | undefined =
-  typeof browser !== 'undefined'
-    ? browser
-    : typeof globalThis !== 'undefined' && (globalThis as { chrome?: typeof browser }).chrome
-      ? ((globalThis as { chrome?: typeof browser }).chrome as typeof browser)
-      : undefined;
-
-if (!b) {
-  console.warn('[remotrix] no browser/chrome global — background will be inert');
-}
+  | ResumeMessage;
 
 async function notify(title: string, message: string): Promise<void> {
   if (!b) return;
   try {
     await b.notifications.create({
       type: 'basic',
-      iconUrl: b.runtime.getURL('icon/icon-48.png' as never),
+      iconUrl: (b.runtime as { getURL: (path: string) => string }).getURL('icon/icon-48.png'),
       title,
       message,
     });
@@ -154,7 +141,7 @@ export default defineBackground(() => {
                 sendResponse({ ok: true });
                 return;
               case 'remotrix/ping':
-                sendResponse(await ping());
+                sendResponse(await ping(message.settings));
                 return;
               case 'remotrix/stat':
                 sendResponse(await getStat());
@@ -164,10 +151,6 @@ export default defineBackground(() => {
                 return;
               case 'remotrix/resume-all':
                 sendResponse(await resumeAll());
-                return;
-              case 'remotrix/add':
-              case 'remotrix/add-from-context':
-                sendResponse(await addDownload(message.payload));
                 return;
               default: {
                 const exhaustive: never = message;
@@ -202,6 +185,7 @@ export default defineBackground(() => {
       writeHandledIds: async (entries) => {
         await b.storage?.local?.set({ [HANDLED_KEY]: entries });
       },
+      t: (key, ...subs) => t(key as MessageKey, ...subs),
     });
 
     const isFirefox = (import.meta.env as { FIREFOX?: boolean }).FIREFOX === true;

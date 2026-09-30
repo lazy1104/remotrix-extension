@@ -31,7 +31,6 @@ remotrix-extension/
 │   └── stat-format.ts          # 字节、速度格式化
 └── entrypoints/
     ├── background.ts           # 后台：菜单 + 消息路由 + 可选下载拦截
-    ├── content.ts              # 占位，默认未注入
     ├── popup/                  # 弹窗：状态 + stat + pause/resume-all + 打开应用 + 接管下载开关
     └── options/                # 选项页：表单 + 测试连接
 ```
@@ -66,7 +65,6 @@ page → contextmenu "用 Remotrix 下载"
 | `remotrix/stat` | — | `ApiResult<StatResponse>` |
 | `remotrix/pause-all` | — | `ApiResult<{status}>` |
 | `remotrix/resume-all` | — | `ApiResult<{status}>` |
-| `remotrix/add` | `AddPayload` | `ApiResult<AddResult>` |
 
 每个消息处理器返回 `true`（异步 `sendResponse`）。
 
@@ -138,6 +136,9 @@ downloads 拦截做法：
   保留 `127.0.0.1`/`localhost` loopback 供 fetch Remotrix）。
 - 仅当 `interceptDownloads=true` 且 URL 为 http(s) 时才捕获/转发请求头上下文，捕获带 5 分钟 TTL 上限并定期清理。
 - 未使用 `cookies` API 权限：cookie 直接从被观察请求头取得。
+- 转发请求头剔除范围：`cookie` / `referer` 单独提取后从 `requestHeaders` 中剔除；
+  `authorization` / `proxy-authorization` 直接剔除，避免明文 token 落入本地服务；
+  其它请求头保持原样转发以保证登录态下载可用。
 
 ## API client 设计
 

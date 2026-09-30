@@ -71,7 +71,7 @@ export function parseContentDisposition(raw: string): string | null {
       /* fall through to plain filename */
     }
   }
-  const plain = /filename=(\S+)/i.exec(raw);
+  const plain = /filename=("[^"]*"|[^;\s]+)/i.exec(raw);
   if (plain) {
     const value = plain[1]!.trim().replace(/^"+|'+$/g, '').replace(/;.*$/, '');
     if (value) return value;
@@ -156,7 +156,11 @@ export class DownloadContext {
     if (filename) payload.filename = filename;
     if (capture?.requestHeaders.length) {
       payload.requestHeaders = capture.requestHeaders.filter(
-        (h) => !/^cookie$/i.test(h.name) && !/^referer$/i.test(h.name),
+        (h) =>
+          !/^cookie$/i.test(h.name) &&
+          !/^referer$/i.test(h.name) &&
+          !/^authorization$/i.test(h.name) &&
+          !/^proxy-authorization$/i.test(h.name),
       );
     }
     return payload;

@@ -46,6 +46,7 @@
   "apiMissingUrl": { "message": "Missing url" },
   "apiUnsupportedScheme": { "message": "Unsupported protocol: $1" },
   "apiMissingAction": { "message": "Response is missing the action field" },
+  "unauthorized": { "message": "Wrong secret or not configured" },
   "relayFailed": { "message": "Download handoff failed (browser takeover in progress): $1" },
   "relayHandled": { "message": "Browser download taken over" },
   "relaySent": { "message": "Sent to Remotrix" },

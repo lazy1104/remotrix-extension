@@ -22,16 +22,19 @@ interface OrchestratorHooks {
   notify: (title: string, message: string) => Promise<void>;
   readHandledIds: () => Promise<Array<{ id: number; at: number }>>;
   writeHandledIds: (entries: Array<{ id: number; at: number }>) => Promise<void>;
+  t: (key: string, ...subs: string[]) => string;
 }
 
 type SubmitResult = { action: 'ok'; message: string } | { action: 'skip' };
 
 const REPLAY_TTL_MS = 60 * 60 * 1000;
 const MAX_HANDLED = 2000;
+const RECENT_URL_TTL_MS = 30 * 1000;
 
 export class DownloadOrchestrator {
   private handled = new Map<number, number>();
   private loaded = false;
+  private recentUrls = new Map<string, number>();
 
   constructor(
     private readonly context: DownloadContext,
@@ -47,12 +50,17 @@ export class DownloadOrchestrator {
       this.log('skip-replay', { id: item.id, url: item.url });
       return false;
     }
+    if (this.isRecentUrl(item.url)) {
+      this.log('skip-recent', { url: item.url });
+      return false;
+    }
 
     const result = await this.submit(item);
     if (result.action === 'skip') return false;
 
     await this.discard(item.id);
     if (item.id >= 0) await this.markHandled(item.id);
+    this.markRecentUrl(item.url);
     await this.hooks.notify('Remotrix', result.message);
     return true;
   }
@@ -75,6 +83,7 @@ export class DownloadOrchestrator {
     const result = await this.submit(item);
     if (result.action === 'skip') return undefined;
 
+    this.markRecentUrl(item.url);
     await this.hooks.notify('Remotrix', result.message);
     return { cancel: true };
   }
@@ -83,22 +92,20 @@ export class DownloadOrchestrator {
     const payload = this.context.buildAddPayload(item);
     const result = await addDownload(payload);
     if (!result.ok) {
-      const message = browser.i18n.getMessage('relayFailed', [result.error ?? 'unknown']);
+      const message = this.hooks.t('relayFailed', result.error ?? 'unknown');
       this.log('submit-failed', { url: item.url, error: result.error });
       await this.hooks.notify('Remotrix', message);
       return { action: 'skip' };
     }
     if (result.data?.action === 'added') {
       this.log('submit-added', { url: item.url });
-      return { action: 'ok', message: browser.i18n.getMessage('relayHandled') };
+      return { action: 'ok', message: this.hooks.t('relayHandled') };
     }
     if (result.data?.action === 'prompt') {
       this.log('submit-prompt', { url: item.url });
-      return { action: 'ok', message: browser.i18n.getMessage('relaySent') };
+      return { action: 'ok', message: this.hooks.t('relaySent') };
     }
-    const message = browser.i18n.getMessage('relayIncomplete', [
-      result.data?.message ?? 'unknown',
-    ]);
+    const message = this.hooks.t('relayIncomplete', result.data?.message ?? 'unknown');
     this.log('submit-other', { url: item.url, msg: result.data?.message });
     await this.hooks.notify('Remotrix', message);
     return { action: 'skip' };
@@ -145,6 +152,20 @@ export class DownloadOrchestrator {
     } catch {
       /* tolerant: fall back to empty */
     }
+  }
+
+  private isRecentUrl(url: string): boolean {
+    const at = this.recentUrls.get(url);
+    if (at == null) return false;
+    if (Date.now() - at >= RECENT_URL_TTL_MS) {
+      this.recentUrls.delete(url);
+      return false;
+    }
+    return true;
+  }
+
+  private markRecentUrl(url: string): void {
+    this.recentUrls.set(url, Date.now());
   }
 
   private log(decision: string, ctx: Record<string, unknown>): void {

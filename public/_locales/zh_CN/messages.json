@@ -46,6 +46,7 @@
   "apiMissingUrl": { "message": "缺少 url" },
   "apiUnsupportedScheme": { "message": "不支持的协议: $1" },
   "apiMissingAction": { "message": "响应缺少 action 字段" },
+  "unauthorized": { "message": "密钥错误或未配置" },
   "relayFailed": { "message": "下载转交失败（已交给浏览器接管）: $1" },
   "relayHandled": { "message": "已接管浏览器下载" },
   "relaySent": { "message": "已发送到 Remotrix" },

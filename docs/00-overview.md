@@ -45,5 +45,5 @@
 ## 不在 v1 范围
 
 - Badge、toolbar 文本计数。
-- magnet / ed2k 自动捕获（content script 仅留 `entrypoints/content.ts` 占位，默认不加载）。
+- magnet / ed2k 自动捕获（content script 未创建，v1 不在范围）。
 - 与 Remotrix 之外的远端服务同步任务列表。

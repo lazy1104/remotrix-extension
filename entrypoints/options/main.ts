@@ -56,13 +56,12 @@ testBtn.addEventListener('click', async () => {
   setStatus(t('testing'));
   try {
     const next = readForm();
-    const res = await browser.runtime.sendMessage({ type: 'remotrix/ping' });
+    const res = await browser.runtime.sendMessage({ type: 'remotrix/ping', settings: next });
     if (res?.ok && res.data) {
       setStatus(`${t('connectedVersion')}${(res.data as { version: string }).version}`, 'ok');
     } else {
       setStatus(`${t('connFailed')}${res?.error ?? t('unknownError')}`, 'err');
     }
-    void next;
   } catch (err) {
     setStatus(`${t('connFailed')}${err instanceof Error ? err.message : String(err)}`, 'err');
   } finally {

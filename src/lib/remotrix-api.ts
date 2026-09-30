@@ -125,7 +125,7 @@ export async function getStat(settings?: ExtensionSettings): Promise<ApiResult<S
   try {
     const res = await fetchWithTimeout(`${base}/stat`, { method: 'GET', headers });
     if (res.status === 401) {
-      throw new ApiError('unauthorized', '密钥错误或未配置', 401);
+      throw new ApiError('unauthorized', t('unauthorized'), 401);
     }
     if (!res.ok) throw new ApiError('http', `HTTP ${res.status}`, res.status);
     const json = await parseJson<StatResponse>(res);
@@ -172,7 +172,7 @@ export async function addDownload(
       body: JSON.stringify(payload),
     });
     if (res.status === 401) {
-      throw new ApiError('unauthorized', '密钥错误或未配置', 401);
+      throw new ApiError('unauthorized', t('unauthorized'), 401);
     }
     const json = await parseJson<AddResponse>(res);
     if (!json.action) {
@@ -190,7 +190,7 @@ export async function pauseAll(settings?: ExtensionSettings): Promise<ApiResult<
   try {
     const res = await fetchWithTimeout(`${base}/pause-all`, { method: 'POST', headers });
     if (res.status === 401) {
-      throw new ApiError('unauthorized', '密钥错误或未配置', 401);
+      throw new ApiError('unauthorized', t('unauthorized'), 401);
     }
     if (!res.ok) throw new ApiError('http', `HTTP ${res.status}`, res.status);
     const json = await parseJson<{ status: string }>(res);
@@ -206,7 +206,7 @@ export async function resumeAll(settings?: ExtensionSettings): Promise<ApiResult
   try {
     const res = await fetchWithTimeout(`${base}/resume-all`, { method: 'POST', headers });
     if (res.status === 401) {
-      throw new ApiError('unauthorized', '密钥错误或未配置', 401);
+      throw new ApiError('unauthorized', t('unauthorized'), 401);
     }
     if (!res.ok) throw new ApiError('http', `HTTP ${res.status}`, res.status);
     const json = await parseJson<{ status: string }>(res);

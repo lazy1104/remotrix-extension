@@ -39,6 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 修复「另存为」等下载在接管开启时未被可靠接管的问题：转交失败时不再错误丢下载，
   改由浏览器继续（不打断用户操作），并转交完整请求上下文。
 - Firefox 附件下载（`Content-Disposition: attachment`）在保存框弹出前即被转发接管。
+- 选项页「测试连接」改为使用表单当前值（含未保存修改），而非仅测已保存配置：
+  `remotrix/ping` 消息支持携带可选 `settings` 载荷，后台运行时按该值调用 `/ping`。
+- 401 鉴权失败文案「密钥错误或未配置」接入 i18n（新增 `unauthorized` key），
+  英文环境不再残留中文。
+- 修复 `Content-Disposition: filename="foo bar.txt"` 等带空格带引号文件名被截断为
+  首单词的问题（`parseContentDisposition` 普通分支正则）。
 
 ### Removed
 - 弹窗不再展示连接/操作错误文案（仅保留状态点颜色与「全部暂停/恢复」按钮的禁用态
