@@ -189,7 +189,7 @@ button,
 }
 
 .open-app {
-  flex: 0 0 auto;
+  flex: 1;
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;
@@ -212,7 +212,7 @@ button:disabled {
   filter: brightness(1.06);
 }
 
-.open-app svg {
+.actions svg {
   width: 14px;
   height: 14px;
   display: block;

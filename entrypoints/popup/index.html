@@ -35,8 +35,18 @@
         <div class="cell"><span class="label">已停止</span><span class="value" id="num-stopped">—</span></div>
       </section>
       <div class="actions">
-        <button type="button" id="pause-all">全部暂停</button>
-        <button type="button" id="resume-all">全部恢复</button>
+        <button type="button" id="pause-all">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M8 5v14M16 5v14" />
+          </svg>
+          全部暂停
+        </button>
+        <button type="button" id="resume-all">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4l13 8-13 8Z" />
+          </svg>
+          全部恢复
+        </button>
         <a id="open-app" class="open-app" href="remotrix://open" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
