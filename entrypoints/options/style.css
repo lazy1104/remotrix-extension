@@ -43,17 +43,6 @@ main {
   border-radius: 8px;
 }
 
-h1 {
-  margin: 0 0 8px;
-  font-size: 18px;
-}
-
-.hint {
-  margin: 0 0 20px;
-  color: var(--fg-muted);
-  font-size: 13px;
-}
-
 form {
   display: flex;
   flex-direction: column;

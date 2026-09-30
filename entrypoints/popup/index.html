@@ -11,27 +11,40 @@
       <header>
         <span class="dot" id="status-dot" data-state="unknown"></span>
         <h1>Remotrix</h1>
-        <a id="open-options" href="#" title="打开设置">设置</a>
+        <span class="spacer"></span>
+        <label class="switch" for="intercept-downloads" title="浏览器接管">
+          <input id="intercept-downloads" type="checkbox" />
+          <span class="track"></span>
+          <span class="switch-label">接管下载</span>
+        </label>
+        <button id="open-options" class="gear" type="button" aria-label="打开设置" title="设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"
+              d="M10 3h4l.7 2.2a6.6 6.6 0 0 1 2.1 1.2l2.3-.6 2 3.4-1.7 1.7a6.5 6.5 0 0 1 0 2.5l1.7 1.7-2 3.4-2.3-.6a6.6 6.6 0 0 1-2.1 1.2L14 21h-4l-.7-2.2a6.6 6.6 0 0 1-2.1-1.2l-2.3.6-2-3.4L4.6 13a6.5 6.5 0 0 1 0-2.5L2.9 8.8l2-3.4 2.3.6A6.6 6.6 0 0 1 9.3 4.8Z"/>
+            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+        </button>
       </header>
+      <section class="speeds" aria-live="polite">
+        <div class="speed"><span class="speed-label">下载</span><span class="speed-value" id="download-speed">—</span></div>
+        <div class="speed"><span class="speed-label">上传</span><span class="speed-value" id="upload-speed">—</span></div>
+      </section>
       <section id="stat" class="grid" aria-live="polite">
-        <div class="cell"><span class="label">下载</span><span class="value" id="download-speed">—</span></div>
-        <div class="cell"><span class="label">上传</span><span class="value" id="upload-speed">—</span></div>
-        <div class="cell"><span class="label">活动</span><span class="value" id="num-active">—</span></div>
+        <div class="cell"><span class="label">下载</span><span class="value" id="num-active">—</span></div>
         <div class="cell"><span class="label">等待</span><span class="value" id="num-waiting">—</span></div>
         <div class="cell"><span class="label">已停止</span><span class="value" id="num-stopped">—</span></div>
-        <div class="cell"><span class="label">停止(总计)</span><span class="value" id="num-stopped-total">—</span></div>
       </section>
-      <p id="message" class="message" hidden></p>
       <div class="actions">
-        <a id="open-app" class="btn" href="remotrix://open" target="_blank" rel="noopener noreferrer">打开应用</a>
         <button type="button" id="pause-all">全部暂停</button>
         <button type="button" id="resume-all">全部恢复</button>
+        <a id="open-app" class="open-app" href="remotrix://open" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+              d="M13 3h8v8M21 3 10 14M21 14v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h6"/>
+          </svg>
+          打开应用
+        </a>
       </div>
-      <label class="switch">
-        <input id="intercept-downloads" type="checkbox" />
-        <span class="track"></span>
-        <span class="switch-label">接管浏览器下载</span>
-      </label>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

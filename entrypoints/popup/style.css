@@ -35,7 +35,6 @@ body {
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC',
     'Microsoft YaHei', sans-serif;
   font-size: 13px;
-  min-width: 320px;
 }
 
 main {
@@ -53,13 +52,36 @@ header h1 {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
+}
+
+.spacer {
   flex: 1;
 }
 
-header a {
+.gear {
+  width: 26px;
+  height: 26px;
+  padding: 3px;
+  border: none;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.gear:hover {
   color: var(--accent);
-  text-decoration: none;
-  font-size: 12px;
+}
+
+.gear svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.gear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .dot {
@@ -80,9 +102,39 @@ header a {
   background: var(--err);
 }
 
+.speeds {
+  display: flex;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.speed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  flex: 1;
+}
+
+.speed-label {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+.speed-value {
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px 12px;
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -92,9 +144,9 @@ header a {
 
 .cell {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
 }
 
 .label {
@@ -105,16 +157,8 @@ header a {
 .value {
   font-variant-numeric: tabular-nums;
   font-weight: 500;
-}
-
-.message {
-  margin: 10px 0 0;
-  font-size: 12px;
-  color: var(--err);
-}
-
-.message.info {
-  color: var(--fg-muted);
+  font-size: 15px;
+  line-height: 1.1;
 }
 
 .actions {
@@ -124,8 +168,7 @@ header a {
 }
 
 button,
-.btn {
-  flex: 1;
+.open-app {
   padding: 6px 10px;
   border-radius: 4px;
   border: 1px solid var(--border);
@@ -138,10 +181,22 @@ button,
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
+}
+
+.actions > button {
+  flex: 1;
+}
+
+.open-app {
+  flex: 0 0 auto;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
 }
 
 button:hover:not(:disabled),
-.btn:hover {
+.open-app:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -151,15 +206,25 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.open-app:hover {
+  border-color: var(--accent);
+  color: #fff;
+  filter: brightness(1.06);
+}
+
+.open-app svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
 .switch {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--bg-card);
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
   cursor: pointer;
   user-select: none;
   font-size: 12px;
@@ -209,6 +274,6 @@ button:disabled {
 }
 
 .switch-label {
-  flex: 1;
   color: var(--fg);
+  white-space: nowrap;
 }
