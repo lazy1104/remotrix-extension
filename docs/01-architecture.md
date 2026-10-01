@@ -188,7 +188,7 @@ interface ExtensionSettings {
   autoSubmit: boolean;      // 默认 true（保留字段，预留给 /add autoSubmit=false 的未来扩展）
   interceptDownloads: boolean; // 默认 false
   useAppDownloadPath: boolean; // 默认 true（统一使用应用的下载目录，见下载接管）
-  minimumFileSize: {        // 默认 { enabled:false, sizeMb:5, unknownSizeAction:'intercept' }
+  minimumFileSize: {        // 默认 { enabled:true, sizeMb:5, unknownSizeAction:'intercept' }
     enabled: boolean;       // 是否启用最小大小限制
     sizeMb: number;         // 阈值（MB），0 或负视为不限制
     unknownSizeAction: 'intercept' | 'skip'; // 大小未知（无 Content-Length）时的行为

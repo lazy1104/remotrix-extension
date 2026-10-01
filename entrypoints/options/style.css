@@ -119,6 +119,11 @@ label.checkbox small {
   margin-top: -2px;
 }
 
+small.checkbox-help {
+  display: block;
+  margin: -6px 0 0 20px;
+}
+
 .actions {
   display: flex;
   gap: 8px;

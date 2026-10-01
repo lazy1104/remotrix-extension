@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 接管开启时隐藏浏览器下载条（Chrome），观感上像被完全接管。
 - 下载接管可选最小大小限制：超过阈值才转交 Remotrix（否则小文件浏览器已下完，再接管
   会造成重复下载/残留）；大小未知时可按偏好选择仍接管或交浏览器
-  （`minimumFileSize.{enabled,sizeMb,unknownSizeAction}`，默认关闭）。
+  （`minimumFileSize.{enabled,sizeMb,unknownSizeAction}`，默认开启，阈值 5MB）。
 - 下载接管转发浏览器「另存为」的保存目录与改名文件名：新增 `useAppDownloadPath` 设置
   （默认开启），开启时仍统一使用应用的下载目录、仅跟随另存为时的改名；关闭时连目录与
   文件名都按浏览器另存为的选择落盘（经 `/add` 新增的 `dir`/`path` 字段）。
@@ -45,6 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 弹窗操作区三个按钮（全部暂停 / 全部恢复 / 打开应用）统一等宽、图标齐全。
 - 接管下载开关去掉外框与卡片背景，与标题在视觉上视为一组。
 - 选项页移除顶部标题/说明文案及 secret 「留空 = 免鉴权」提示。
+- 选项页「统一使用应用的下载目录」帮助文字从 checkbox 行内拆出为独立块，
+  避免在窄卡片里被挤成右侧窄列。
 
 ### Fixed
 - 修复「另存为」等下载在接管开启时未被可靠接管的问题：转交失败时不再错误丢下载，

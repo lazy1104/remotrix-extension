@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   autoSubmit: true,
   interceptDownloads: false,
   useAppDownloadPath: true,
-  minimumFileSize: { enabled: false, sizeMb: 5, unknownSizeAction: 'intercept' },
+  minimumFileSize: { enabled: true, sizeMb: 5, unknownSizeAction: 'intercept' },
 };
 
 const STORAGE_KEY = 'remotrix.settings';
