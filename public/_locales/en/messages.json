@@ -22,6 +22,8 @@
   "behaviorLegend": { "message": "Behavior" },
   "autoSubmitLabel": { "message": "Skip confirmation dialog on context-menu submit" },
   "interceptBrowserLabel": { "message": "Take over browser downloads (off by default; risk of download loops)" },
+  "useAppDownloadPathLabel": { "message": "Always use the app's download directory" },
+  "useAppDownloadPathHelp": { "message": "On: intercepted downloads always save to Remotrix's download directory, only following the name chosen in Save As; Off: follow the directory and filename chosen in the browser's Save As dialog" },
   "minSizeLegend": { "message": "Minimum file size" },
   "minSizeEnabledLabel": { "message": "Only take over downloads above a size threshold" },
   "minSizeLabel": { "message": "Minimum file size (MB)" },

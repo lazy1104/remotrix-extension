@@ -40,6 +40,8 @@ export interface AddPayload {
   cookie?: string;
   filename?: string;
   userAgent?: string;
+  dir?: string;
+  path?: string;
   requestHeaders?: Array<{ name: string; value: string }>;
 }
 

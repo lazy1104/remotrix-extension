@@ -120,7 +120,19 @@ downloads 拦截做法：
   隐藏下载条，观感上像完全接管；关闭接管时恢复。
 - **Firefox 附件预拦截**：Firefox 用**阻塞式** `webRequest.onHeadersReceived`（配合
   `webRequestBlocking`），对 `Content-Disposition: attachment` 的附件在保存框弹出前
-  调用 `/add` 成功后 `{cancel:true}`，是唯一真正“先拦”的路径。
+  调用 `/add` 成功后 `{cancel:true}`，是唯一真正"先拦"的路径。
+- **保存路径与改名（另存为）**：`onCreated` 的 `item.filename` 是浏览器最终决定写入的
+  **绝对路径**（用户另存为时选定的目录 + 改名后的文件名）。`buildAddPayload` 按
+  `useAppDownloadPath` 决定如何转发：
+  - `useAppDownloadPath=true`（默认）：目录统一用 Remotrix 的下载目录，**不传 `dir`**，
+    只传 `filename = basename(item.filename) ?? Content-Disposition 捕获名`，让「另存为」的
+    改名跟随、目录由 Remotrix 决定。
+  - `useAppDownloadPath=false`：传 `dir = item.filename 的父目录` + `filename = basename`
+    （重命名后的文件名），**不传 `path`**。父目录未必已存在，故不依赖 Remotrix 侧对文件的
+    `metadata` 探测：显式拆分成目录段 + 文件名段再发送，Remotrix `save_dir = dir`、
+    `out = filename`。
+  - `dir` 与 `path` 不并发；仅有 `Content-Disposition` 而无磁盘路径时（如 Firefox 预拦截
+    合成项，`item.filename` 为裸文件名），始终走 `filename`。
 
 注意：
 
@@ -170,6 +182,7 @@ interface ExtensionSettings {
   secret: string;           // 默认 ""
   autoSubmit: boolean;      // 默认 true（保留字段，预留给 /add autoSubmit=false 的未来扩展）
   interceptDownloads: boolean; // 默认 false
+  useAppDownloadPath: boolean; // 默认 true（统一使用应用的下载目录，见下载接管）
   minimumFileSize: {        // 默认 { enabled:false, sizeMb:5, unknownSizeAction:'intercept' }
     enabled: boolean;       // 是否启用最小大小限制
     sizeMb: number;         // 阈值（MB），0 或负视为不限制

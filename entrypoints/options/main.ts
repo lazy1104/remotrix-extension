@@ -15,6 +15,7 @@ const portEl = document.getElementById('port') as HTMLInputElement;
 const secretEl = document.getElementById('secret') as HTMLInputElement;
 const autoSubmitEl = document.getElementById('auto-submit') as HTMLInputElement;
 const interceptEl = document.getElementById('intercept-downloads') as HTMLInputElement;
+const useAppDownloadPathEl = document.getElementById('use-app-download-path') as HTMLInputElement;
 const minSizeEnabledEl = document.getElementById('min-size-enabled') as HTMLInputElement;
 const minSizeMbEl = document.getElementById('min-size-mb') as HTMLInputElement;
 const unknownSizeActionEl = document.getElementById('unknown-size-action') as HTMLSelectElement;
@@ -33,6 +34,7 @@ function readForm(): ExtensionSettings {
     secret: secretEl.value,
     autoSubmit: autoSubmitEl.checked,
     interceptDownloads: interceptEl.checked,
+    useAppDownloadPath: useAppDownloadPathEl.checked,
     minimumFileSize: {
       enabled: minSizeEnabledEl.checked,
       sizeMb: Number.isFinite(minSizeMb) && minSizeMb >= 0 ? minSizeMb : DEFAULT_SETTINGS.minimumFileSize.sizeMb,
@@ -47,6 +49,7 @@ function paintForm(s: ExtensionSettings): void {
   secretEl.value = s.secret;
   autoSubmitEl.checked = s.autoSubmit;
   interceptEl.checked = s.interceptDownloads;
+  useAppDownloadPathEl.checked = s.useAppDownloadPath;
   minSizeEnabledEl.checked = s.minimumFileSize.enabled;
   minSizeMbEl.value = String(s.minimumFileSize.sizeMb);
   unknownSizeActionEl.value = s.minimumFileSize.unknownSizeAction;

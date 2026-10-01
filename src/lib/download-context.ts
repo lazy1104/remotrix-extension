@@ -61,6 +61,21 @@ export function normalizeUrl(url: string): string {
   }
 }
 
+function isAbsoluteDiskPath(p: string): boolean {
+  return p.startsWith('/') || /^[a-zA-Z]:[\\/]/.test(p) || p.startsWith('\\\\');
+}
+
+function basename(p: string): string {
+  const trimmed = p.replace(/[\\/]+$/, '');
+  const idx = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
+  return idx >= 0 ? trimmed.slice(idx + 1) : trimmed;
+}
+
+function dirname(p: string): string | undefined {
+  const idx = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'));
+  return idx >= 0 ? p.slice(0, idx) : undefined;
+}
+
 function headerValue(headers: Array<{ name?: string; value?: string }>, name: string): string | undefined {
   return headers.find((h) => (h.name ?? '').toLowerCase() === name)?.value;
 }
@@ -138,7 +153,7 @@ export class DownloadContext {
     );
   }
 
-  buildAddPayload(item: DownloadItemRef): AddPayload {
+  buildAddPayload(item: DownloadItemRef, opts: { sendPath: boolean }): AddPayload {
     const url = item.url;
     const effective = item.finalUrl || url;
     const capture =
@@ -158,8 +173,17 @@ export class DownloadContext {
     if (referer) payload.referer = referer;
     if (capture?.cookie) payload.cookie = capture.cookie;
     if (capture?.userAgent) payload.userAgent = capture.userAgent;
-    const filename = this.getFilename(normalizeUrl(effective)) ?? item.filename;
-    if (filename) payload.filename = filename;
+
+    const diskPath = item.filename?.trim();
+    if (opts.sendPath && diskPath && isAbsoluteDiskPath(diskPath)) {
+      const dir = dirname(diskPath);
+      if (dir) payload.dir = dir;
+      payload.filename = basename(diskPath);
+    } else {
+      const filename = basename(diskPath ?? '') || this.getFilename(normalizeUrl(effective));
+      if (filename) payload.filename = filename;
+    }
+
     if (capture?.requestHeaders.length) {
       payload.requestHeaders = capture.requestHeaders.filter(
         (h) =>

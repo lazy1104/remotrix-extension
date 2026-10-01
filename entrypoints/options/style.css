@@ -113,6 +113,12 @@ label.checkbox {
   font-size: 13px;
 }
 
+label.checkbox small {
+  flex-basis: 100%;
+  margin-left: 20px;
+  margin-top: -2px;
+}
+
 .actions {
   display: flex;
   gap: 8px;

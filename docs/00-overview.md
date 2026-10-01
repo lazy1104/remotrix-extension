@@ -23,7 +23,7 @@
 |---|---|---|
 | `GET /ping` | 无 | `{status:"ok", version:string}` |
 | `GET /stat` | Bearer（secret 留空时免鉴权） | camelCase 字符串：`downloadSpeed`, `uploadSpeed`, `numActive`, `numWaiting`, `numStopped`, `numStoppedTotal` |
-| `POST /add` | Bearer | 请求：`{url, finalUrl?, referer?, cookie?, filename?, userAgent?, requestHeaders?:[{name,value}]}`；响应：`{action:"added"\|"prompt"\|"error", message?}`；非法 400；未授权 401 `{status:"error",error:"unauthorized"}` |
+| `POST /add` | Bearer | 请求：`{url, finalUrl?, referer?, cookie?, filename?, userAgent?, dir?, path?, requestHeaders?:[{name,value}]}`；响应：`{action:"added"\|"prompt"\|"error", message?}`；非法 400；未授权 401 `{status:"error",error:"unauthorized"}` |
 | `POST /pause-all` | Bearer | `{status:"ok"}` |
 | `POST /resume-all` | Bearer | `{status:"ok"}` |
 

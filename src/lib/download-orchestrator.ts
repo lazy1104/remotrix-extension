@@ -43,7 +43,7 @@ export class DownloadOrchestrator {
     private readonly hooks: OrchestratorHooks,
   ) {}
 
-  async handleCreated(item: DownloadItem, cfg: MinimumFileSizeSettings): Promise<boolean> {
+  async handleCreated(item: DownloadItem, cfg: MinimumFileSizeSettings, useAppDownloadPath: boolean): Promise<boolean> {
     if (!item.url || !isSupportedScheme(item.url)) {
       this.log('skip-scheme', { url: item.url, state: item.state });
       return false;
@@ -61,7 +61,7 @@ export class DownloadOrchestrator {
       return false;
     }
 
-    const result = await this.submit(item);
+    const result = await this.submit(item, !useAppDownloadPath);
     if (result.action === 'skip') return false;
 
     await this.discard(item.id);
@@ -74,6 +74,7 @@ export class DownloadOrchestrator {
   async handleFirefoxResponse(
     details: FirefoxResponseDetails,
     cfg: MinimumFileSizeSettings,
+    useAppDownloadPath: boolean,
   ): Promise<{ cancel: boolean } | undefined> {
     const responseHeaders = details.responseHeaders ?? [];
     const disposition = responseHeaders.find(
@@ -99,7 +100,7 @@ export class DownloadOrchestrator {
       this.log('skip-min-size', { url: details.url });
       return undefined;
     }
-    const result = await this.submit(item);
+    const result = await this.submit(item, !useAppDownloadPath);
     if (result.action === 'skip') return undefined;
 
     this.markRecentUrl(item.url);
@@ -126,8 +127,8 @@ export class DownloadOrchestrator {
     return knownSize >= cfg.sizeMb * 1024 * 1024;
   }
 
-  private async submit(item: DownloadItem): Promise<SubmitResult> {
-    const payload = this.context.buildAddPayload(item);
+  private async submit(item: DownloadItem, sendPath: boolean): Promise<SubmitResult> {
+    const payload = this.context.buildAddPayload(item, { sendPath });
     const result = await addDownload(payload);
     if (!result.ok) {
       const message = this.hooks.t('relayFailed', result.error ?? 'unknown');

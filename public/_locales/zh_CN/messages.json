@@ -22,6 +22,8 @@
   "behaviorLegend": { "message": "行为" },
   "autoSubmitLabel": { "message": "右键提交时跳过确认弹框" },
   "interceptBrowserLabel": { "message": "接管浏览器下载（默认关闭，存在循环风险）" },
+  "useAppDownloadPathLabel": { "message": "统一使用应用的下载目录" },
+  "useAppDownloadPathHelp": { "message": "开启：接管下载一律保存到 Remotrix 的下载目录，仅跟随另存为时的改名；关闭：跟随浏览器另存为选择的保存目录与文件名" },
   "minSizeLegend": { "message": "最小大小限制" },
   "minSizeEnabledLabel": { "message": "只接管超过阈值的下载" },
   "minSizeLabel": { "message": "最小大小限制 (MB)" },

@@ -216,7 +216,7 @@ export default defineBackground(() => {
         ffApi.onHeadersReceived?.addListener(
           async (details) => {
             const s = await loadSettings();
-            return orchestrator.handleFirefoxResponse(details, s.minimumFileSize);
+            return orchestrator.handleFirefoxResponse(details, s.minimumFileSize, s.useAppDownloadPath);
           },
           { urls: ['http://*/*', 'https://*/*'], types: ['main_frame', 'sub_frame'] },
           ['blocking', 'responseHeaders'],
@@ -260,6 +260,7 @@ export default defineBackground(() => {
             totalBytes: item.totalBytes,
           },
           settings.minimumFileSize,
+          settings.useAppDownloadPath,
         );
       })();
     });

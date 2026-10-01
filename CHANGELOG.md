@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 下载接管可选最小大小限制：超过阈值才转交 Remotrix（否则小文件浏览器已下完，再接管
   会造成重复下载/残留）；大小未知时可按偏好选择仍接管或交浏览器
   （`minimumFileSize.{enabled,sizeMb,unknownSizeAction}`，默认关闭）。
+- 下载接管转发浏览器「另存为」的保存目录与改名文件名：新增 `useAppDownloadPath` 设置
+  （默认开启），开启时仍统一使用应用的下载目录、仅跟随另存为时的改名；关闭时连目录与
+  文件名都按浏览器另存为的选择落盘（经 `/add` 新增的 `dir`/`path` 字段）。
 
 ### Changed
 - 接管下载不再按下载状态判断是否转发（Chrome 另存为项常以 `interrupted` 进入），改为持久化

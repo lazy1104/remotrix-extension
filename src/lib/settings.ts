@@ -12,6 +12,7 @@ export interface ExtensionSettings {
   secret: string;
   autoSubmit: boolean;
   interceptDownloads: boolean;
+  useAppDownloadPath: boolean;
   minimumFileSize: MinimumFileSizeSettings;
 }
 
@@ -21,6 +22,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   secret: '',
   autoSubmit: true,
   interceptDownloads: false,
+  useAppDownloadPath: true,
   minimumFileSize: { enabled: false, sizeMb: 5, unknownSizeAction: 'intercept' },
 };
 
@@ -37,6 +39,8 @@ export async function loadSettings(): Promise<ExtensionSettings> {
     autoSubmit: typeof raw.autoSubmit === 'boolean' ? raw.autoSubmit : DEFAULT_SETTINGS.autoSubmit,
     interceptDownloads:
       typeof raw.interceptDownloads === 'boolean' ? raw.interceptDownloads : DEFAULT_SETTINGS.interceptDownloads,
+    useAppDownloadPath:
+      typeof raw.useAppDownloadPath === 'boolean' ? raw.useAppDownloadPath : DEFAULT_SETTINGS.useAppDownloadPath,
     minimumFileSize: parseMinimumFileSize(raw.minimumFileSize),
   };
 }
