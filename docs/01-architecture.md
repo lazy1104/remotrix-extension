@@ -121,7 +121,7 @@ downloads 拦截做法：
 - **Firefox 附件预拦截**：Firefox 用**阻塞式** `webRequest.onHeadersReceived`（配合
   `webRequestBlocking`），对 `Content-Disposition: attachment` 的附件在保存框弹出前
   调用 `/add` 成功后 `{cancel:true}`，是唯一真正"先拦"的路径。
-- **保存路径与改名（另存为）**：`onCreated` 的 `item.filename` 是浏览器最终决定写入的
+- **保存路径与改名（另存为）**：`onCreated` 的 `item.filename` 通常是浏览器最终决定写入的
   **绝对路径**（用户另存为时选定的目录 + 改名后的文件名）。`buildAddPayload` 按
   `useAppDownloadPath` 决定如何转发：
   - `useAppDownloadPath=true`（默认）：目录统一用 Remotrix 的下载目录，**不传 `dir`**，
@@ -133,6 +133,11 @@ downloads 拦截做法：
     `out = filename`。
   - `dir` 与 `path` 不并发；仅有 `Content-Disposition` 而无磁盘路径时（如 Firefox 预拦截
     合成项，`item.filename` 为裸文件名），始终走 `filename`。
+  - **临时/portal 路径视为不可靠**：命中 `/run/user/<uid>/doc/`（Linux XDG portal，另存为
+    时 Firefox 在 `onCreated` 阶段只能拿到这个临时挂载路径，真实目标要等下载完成后才
+    知——属时序上无法获取的可靠信息）、`/tmp/`、`/var/tmp/` 时，**不传 `dir`**、**不用其
+    basename 当文件名**，退化为 `Content-Disposition` 捕获名（无则省略，交 Remotrix 默认
+    命名）。不影响真实路径（`/home/...`、`C:\...`、`/Users/...`）。
 
 注意：
 

@@ -76,6 +76,14 @@ function dirname(p: string): string | undefined {
   return idx >= 0 ? p.slice(0, idx) : undefined;
 }
 
+function isUnreliableDiskPath(p: string): boolean {
+  return (
+    /^\/run\/user\/\d+\/doc\//.test(p) ||
+    /^\/tmp\//.test(p) ||
+    /^\/var\/tmp\//.test(p)
+  );
+}
+
 function headerValue(headers: Array<{ name?: string; value?: string }>, name: string): string | undefined {
   return headers.find((h) => (h.name ?? '').toLowerCase() === name)?.value;
 }
@@ -174,13 +182,24 @@ export class DownloadContext {
     if (capture?.cookie) payload.cookie = capture.cookie;
     if (capture?.userAgent) payload.userAgent = capture.userAgent;
 
-    const diskPath = item.filename?.trim();
-    if (opts.sendPath && diskPath && isAbsoluteDiskPath(diskPath)) {
-      const dir = dirname(diskPath);
-      if (dir) payload.dir = dir;
-      payload.filename = basename(diskPath);
+    const raw = item.filename?.trim();
+    let diskDir: string | undefined;
+    let diskName: string | undefined;
+    if (raw) {
+      if (isAbsoluteDiskPath(raw)) {
+        if (!isUnreliableDiskPath(raw)) {
+          diskDir = dirname(raw);
+          diskName = basename(raw);
+        }
+      } else {
+        diskName = raw;
+      }
+    }
+    if (opts.sendPath && diskDir && diskName) {
+      payload.dir = diskDir;
+      payload.filename = diskName;
     } else {
-      const filename = basename(diskPath ?? '') || this.getFilename(normalizeUrl(effective));
+      const filename = diskName ?? this.getFilename(normalizeUrl(effective));
       if (filename) payload.filename = filename;
     }
 
