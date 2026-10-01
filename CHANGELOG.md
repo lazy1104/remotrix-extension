@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 下载接管增强：转交时带上 Cookie / 请求头 / User-Agent / 真实文件名与来源页
   （参考 motrix-next 的下载拦截做法），桌面端下载与浏览器等价、登录态可用。
 - 接管开启时隐藏浏览器下载条（Chrome），观感上像被完全接管。
+- 下载接管可选最小大小限制：超过阈值才转交 Remotrix（否则小文件浏览器已下完，再接管
+  会造成重复下载/残留）；大小未知时可按偏好选择仍接管或交浏览器
+  （`minimumFileSize.{enabled,sizeMb,unknownSizeAction}`，默认关闭）。
 
 ### Changed
 - 接管下载不再按下载状态判断是否转发（Chrome 另存为项常以 `interrupted` 进入），改为持久化

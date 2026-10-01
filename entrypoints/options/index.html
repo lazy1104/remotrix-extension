@@ -34,6 +34,25 @@
             <input id="intercept-downloads" type="checkbox" />
             <span>__MSG_interceptBrowserLabel__</span>
           </label>
+          <fieldset id="min-size-fieldset">
+            <legend>__MSG_minSizeLegend__</legend>
+            <label class="checkbox">
+              <input id="min-size-enabled" type="checkbox" />
+              <span>__MSG_minSizeEnabledLabel__</span>
+            </label>
+            <label>
+              <span>__MSG_minSizeLabel__</span>
+              <input id="min-size-mb" type="number" min="0" step="1" />
+              <small>__MSG_minSizeHelp__</small>
+            </label>
+            <label>
+              <span>__MSG_unknownSizeLabel__</span>
+              <select id="unknown-size-action">
+                <option value="intercept">__MSG_unknownSizeIntercept__</option>
+                <option value="skip">__MSG_unknownSizeSkip__</option>
+              </select>
+            </label>
+          </fieldset>
         </fieldset>
 
         <div class="actions">

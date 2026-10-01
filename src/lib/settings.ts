@@ -1,9 +1,18 @@
+export type MinimumSizeAction = 'intercept' | 'skip';
+
+export interface MinimumFileSizeSettings {
+  enabled: boolean;
+  sizeMb: number;
+  unknownSizeAction: MinimumSizeAction;
+}
+
 export interface ExtensionSettings {
   host: string;
   port: number;
   secret: string;
   autoSubmit: boolean;
   interceptDownloads: boolean;
+  minimumFileSize: MinimumFileSizeSettings;
 }
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
@@ -12,6 +21,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   secret: '',
   autoSubmit: true,
   interceptDownloads: false,
+  minimumFileSize: { enabled: false, sizeMb: 5, unknownSizeAction: 'intercept' },
 };
 
 const STORAGE_KEY = 'remotrix.settings';
@@ -27,6 +37,25 @@ export async function loadSettings(): Promise<ExtensionSettings> {
     autoSubmit: typeof raw.autoSubmit === 'boolean' ? raw.autoSubmit : DEFAULT_SETTINGS.autoSubmit,
     interceptDownloads:
       typeof raw.interceptDownloads === 'boolean' ? raw.interceptDownloads : DEFAULT_SETTINGS.interceptDownloads,
+    minimumFileSize: parseMinimumFileSize(raw.minimumFileSize),
+  };
+}
+
+function parseMinimumFileSize(raw: unknown): MinimumFileSizeSettings {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_SETTINGS.minimumFileSize };
+  const o = raw as { enabled?: unknown; sizeMb?: unknown; unknownSizeAction?: unknown };
+  const sizeMb =
+    typeof o.sizeMb === 'number' && Number.isFinite(o.sizeMb) && o.sizeMb >= 0
+      ? o.sizeMb
+      : DEFAULT_SETTINGS.minimumFileSize.sizeMb;
+  const unknownSizeAction: MinimumSizeAction =
+    o.unknownSizeAction === 'skip' || o.unknownSizeAction === 'intercept'
+      ? o.unknownSizeAction
+      : DEFAULT_SETTINGS.minimumFileSize.unknownSizeAction;
+  return {
+    enabled: typeof o.enabled === 'boolean' ? o.enabled : DEFAULT_SETTINGS.minimumFileSize.enabled,
+    sizeMb,
+    unknownSizeAction,
   };
 }
 

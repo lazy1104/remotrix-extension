@@ -1,6 +1,6 @@
 import { addDownload, type AddPayload } from './remotrix-api';
-import { isSupportedScheme } from './settings';
-import { DownloadContext, parseContentDisposition } from './download-context';
+import { isSupportedScheme, type MinimumFileSizeSettings } from './settings';
+import { DownloadContext, normalizeUrl, parseContentDisposition } from './download-context';
 
 interface DownloadItem {
   id: number;
@@ -9,6 +9,8 @@ interface DownloadItem {
   filename?: string;
   referrer?: string;
   state?: string;
+  totalBytes?: number;
+  contentLength?: number;
 }
 
 interface FirefoxResponseDetails {
@@ -41,7 +43,7 @@ export class DownloadOrchestrator {
     private readonly hooks: OrchestratorHooks,
   ) {}
 
-  async handleCreated(item: DownloadItem): Promise<boolean> {
+  async handleCreated(item: DownloadItem, cfg: MinimumFileSizeSettings): Promise<boolean> {
     if (!item.url || !isSupportedScheme(item.url)) {
       this.log('skip-scheme', { url: item.url, state: item.state });
       return false;
@@ -52,6 +54,10 @@ export class DownloadOrchestrator {
     }
     if (this.isRecentUrl(item.url)) {
       this.log('skip-recent', { url: item.url });
+      return false;
+    }
+    if (!this.shouldInterceptBySize(item, cfg)) {
+      this.log('skip-min-size', { url: item.url });
       return false;
     }
 
@@ -65,13 +71,19 @@ export class DownloadOrchestrator {
     return true;
   }
 
-  async handleFirefoxResponse(details: FirefoxResponseDetails): Promise<{ cancel: boolean } | undefined> {
-    const disposition = details.responseHeaders?.find(
+  async handleFirefoxResponse(
+    details: FirefoxResponseDetails,
+    cfg: MinimumFileSizeSettings,
+  ): Promise<{ cancel: boolean } | undefined> {
+    const responseHeaders = details.responseHeaders ?? [];
+    const disposition = responseHeaders.find(
       (h) => (h.name ?? '').toLowerCase() === 'content-disposition',
     )?.value;
     if (!disposition || !/attachment/i.test(disposition)) return undefined;
     if (!details.url || !isSupportedScheme(details.url)) return undefined;
 
+    const length = responseHeaders.find((h) => (h.name ?? '').toLowerCase() === 'content-length')?.value;
+    const contentLength = length ? Number.parseInt(length, 10) : undefined;
     const filename = parseContentDisposition(disposition) ?? undefined;
     const item: DownloadItem = {
       id: -1,
@@ -79,13 +91,39 @@ export class DownloadOrchestrator {
       finalUrl: details.url,
       filename,
       state: 'in_progress',
+      contentLength: contentLength !== undefined && Number.isFinite(contentLength) && contentLength >= 0
+        ? contentLength
+        : undefined,
     };
+    if (!this.shouldInterceptBySize(item, cfg)) {
+      this.log('skip-min-size', { url: details.url });
+      return undefined;
+    }
     const result = await this.submit(item);
     if (result.action === 'skip') return undefined;
 
     this.markRecentUrl(item.url);
     await this.hooks.notify('Remotrix', result.message);
     return { cancel: true };
+  }
+
+  private shouldInterceptBySize(item: DownloadItem, cfg: MinimumFileSizeSettings): boolean {
+    if (!cfg.enabled || cfg.sizeMb <= 0) return true;
+    const explicit = item.contentLength ?? -1;
+    const captured = this.context.getContentLength(normalizeUrl(item.finalUrl ?? item.url));
+    const capturedFromUrl = explicit >= 0 ? undefined : this.context.getContentLength(normalizeUrl(item.url));
+    const knownSize: number | null =
+      explicit >= 0
+        ? explicit
+        : captured !== undefined
+          ? captured
+          : capturedFromUrl !== undefined
+            ? capturedFromUrl
+            : (item.totalBytes ?? -1) >= 0
+              ? (item.totalBytes as number)
+              : null;
+    if (knownSize === null) return cfg.unknownSizeAction !== 'skip';
+    return knownSize >= cfg.sizeMb * 1024 * 1024;
   }
 
   private async submit(item: DownloadItem): Promise<SubmitResult> {

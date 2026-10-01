@@ -61,13 +61,20 @@ label > span {
 
 input[type='text'],
 input[type='number'],
-input[type='password'] {
+input[type='password'],
+select {
   padding: 6px 8px;
   border-radius: 4px;
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--fg);
   font: inherit;
+}
+
+input:disabled,
+select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 input:focus {
@@ -91,6 +98,12 @@ legend {
   padding: 0 6px;
   font-size: 12px;
   color: var(--fg-muted);
+}
+
+fieldset#min-size-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 label.checkbox {

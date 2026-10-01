@@ -214,7 +214,10 @@ export default defineBackground(() => {
       const ffApi = b.webRequest as unknown as { onHeadersReceived?: FirefoxHeadersReceived };
       try {
         ffApi.onHeadersReceived?.addListener(
-          (details) => orchestrator.handleFirefoxResponse(details),
+          async (details) => {
+            const s = await loadSettings();
+            return orchestrator.handleFirefoxResponse(details, s.minimumFileSize);
+          },
           { urls: ['http://*/*', 'https://*/*'], types: ['main_frame', 'sub_frame'] },
           ['blocking', 'responseHeaders'],
         );
@@ -246,14 +249,18 @@ export default defineBackground(() => {
           intercept: settings.interceptDownloads,
         });
         if (!settings.interceptDownloads) return;
-        await orchestrator.handleCreated({
-          id: item.id,
-          url: item.url,
-          finalUrl: item.finalUrl,
-          filename: item.filename,
-          referrer: item.referrer,
-          state: item.state,
-        });
+        await orchestrator.handleCreated(
+          {
+            id: item.id,
+            url: item.url,
+            finalUrl: item.finalUrl,
+            filename: item.filename,
+            referrer: item.referrer,
+            state: item.state,
+            totalBytes: item.totalBytes,
+          },
+          settings.minimumFileSize,
+        );
       })();
     });
   } catch (err) {

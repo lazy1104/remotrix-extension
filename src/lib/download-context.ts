@@ -13,6 +13,11 @@ interface FilenameCapture {
   capturedAt: number;
 }
 
+interface ContentLengthCapture {
+  size: number;
+  capturedAt: number;
+}
+
 interface DownloadItemRef {
   url: string;
   finalUrl?: string;
@@ -46,7 +51,7 @@ const CAPTURE_TTL_MS = 5 * 60 * 1000;
 const MAX_CAPTURES = 512;
 const ALL_HTTP_URLS = ['http://*/*', 'https://*/*'];
 
-function normalizeUrl(url: string): string {
+export function normalizeUrl(url: string): string {
   try {
     const u = new URL(url);
     u.hash = '';
@@ -99,6 +104,7 @@ export class DownloadContext {
 
   private headers = new Map<string, RequestHeaderCapture>();
   private filenames = new Map<string, FilenameCapture>();
+  private contentLengths = new Map<string, ContentLengthCapture>();
 
   registerListeners(webRequest: WebRequestLike | undefined): void {
     if (!webRequest) return;
@@ -176,6 +182,16 @@ export class DownloadContext {
     return entry.filename;
   }
 
+  getContentLength(normalizedUrl: string): number | undefined {
+    const entry = this.contentLengths.get(normalizedUrl);
+    if (!entry) return undefined;
+    if (Date.now() - entry.capturedAt > CAPTURE_TTL_MS) {
+      this.contentLengths.delete(normalizedUrl);
+      return undefined;
+    }
+    return entry.size;
+  }
+
   get isCaptureActive(): boolean {
     return this.enabled;
   }
@@ -204,11 +220,21 @@ export class DownloadContext {
     responseHeaders?: Array<{ name?: string; value?: string }>;
   }): void {
     if (!this.enabled || !isSupportedScheme(details.url)) return;
-    const disposition = headerValue(details.responseHeaders ?? [], 'content-disposition');
+    const responseHeaders = details.responseHeaders ?? [];
+    const normalizedUrl = normalizeUrl(details.url);
+
+    const length = headerValue(responseHeaders, 'content-length');
+    if (length) {
+      const size = Number.parseInt(length, 10);
+      if (Number.isFinite(size) && size >= 0) {
+        this.contentLengths.set(normalizedUrl, { size, capturedAt: Date.now() });
+      }
+    }
+
+    const disposition = headerValue(responseHeaders, 'content-disposition');
     if (!disposition) return;
     const filename = parseContentDisposition(disposition);
     if (!filename) return;
-    const normalizedUrl = normalizeUrl(details.url);
     this.filenames.set(normalizedUrl, { filename, capturedAt: Date.now() });
   }
 
@@ -232,6 +258,9 @@ export class DownloadContext {
     const now = Date.now();
     for (const [key, entry] of this.headers) {
       if (now - entry.capturedAt > CAPTURE_TTL_MS) this.headers.delete(key);
+    }
+    for (const [key, entry] of this.contentLengths) {
+      if (now - entry.capturedAt > CAPTURE_TTL_MS) this.contentLengths.delete(key);
     }
   }
 }
