@@ -1,6 +1,9 @@
 import type { StatResponse } from '@/lib/remotrix-api';
+import { applyI18n } from '@/lib/dom-i18n';
 import { formatCount, formatSpeed } from '@/lib/stat-format';
 import type { ExtensionSettings } from '@/lib/settings';
+
+applyI18n();
 
 const dot = document.getElementById('status-dot') as HTMLElement;
 const dlSpeed = document.getElementById('download-speed') as HTMLElement;

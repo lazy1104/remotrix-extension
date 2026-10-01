@@ -208,7 +208,19 @@ interface ExtensionSettings {
 ### 国际化（i18n）
 
 - 文案集中在 `public/_locales/{zh_CN,en}/messages.json`，浏览器按界面语言自动匹配。
-- HTML 静态文本用 `__MSG_xxx__` 占位符；JS/TS 动态文案用 `browser.i18n.getMessage(key[, subs])`
-  （WXT 依据 `default_locale` 生成 key 联合类型，`t()` 辅助函数据此获得类型检查）。
+- HTML 静态文本用 `__MSG_xxx__` 占位符。浏览器只对少数属性（`title`、
+  `placeholder`、`aria-label` 等）和 `<title>` 做替换；任意元素文本内容
+  （`<span>` / `<legend>` / `<button>` / `<option>` / `<small>` 等，包括按钮内
+  与 SVG 等子节点并列出现的 token 文本节点）由 `src/lib/dom-i18n.ts` 的
+  `applyI18n(document)` 统一替换：
+  - 遍历 `root` 下每个元素：对 `title` / `placeholder` / `aria-label` 属性值
+    做正则替换，对每个文本子节点做正则替换（保留前后空白/换行，便于
+    `<svg>...__MSG_pauseAll__` 这种带图标的按钮）；
+  - `<title>` 单独按相同规则处理；
+  - 仅当 `browser.i18n.getMessage(key)` 返回非空时替换；缺失 key 保留原
+    `__MSG_xxx__` 标记以便排错。
+  popup / options 的 `main.ts` 在顶部立即调用 `applyI18n()`，避免出现 `__MSG_*__` 字面量闪烁。
+- JS/TS 动态文案用 `browser.i18n.getMessage(key[, subs])`（WXT 依据
+  `default_locale` 生成 key 联合类型，`t()` 辅助函数据此获得类型检查）。
 - `name`/`description` 用 `__MSG_extName__`/`__MSG_extDescription__` 占位符随语言切换；
   `action.default_title` 由 WXT 从 popup `<title>` 推导（固定 "Remotrix"，属品牌名、中英一致）。

@@ -51,6 +51,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   英文环境不再残留中文。
 - 修复 `Content-Disposition: filename="foo bar.txt"` 等带空格带引号文件名被截断为
   首单词的问题（`parseContentDisposition` 普通分支正则）。
+- 选项页 / 弹窗的 HTML 静态文案在 Chrome 与 Firefox 中均正确显示本地化字符串：
+  浏览器只对少量属性 / `<title>` 替换 `__MSG_xxx__`，新增
+  `src/lib/dom-i18n.ts` 的 `applyI18n(document)` 统一替换 `<span>` / `<legend>` /
+  `<button>` / `<option>` / `<small>` 等文本节点及 `title` / `placeholder` /
+  `aria-label` 属性，避免显示字面量 `__MSG_*__`。
 
 ### Removed
 - 弹窗不再展示连接/操作错误文案（仅保留状态点颜色与「全部暂停/恢复」按钮的禁用态

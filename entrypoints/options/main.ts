@@ -1,3 +1,4 @@
+import { applyI18n } from '@/lib/dom-i18n';
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -5,6 +6,8 @@ import {
   type ExtensionSettings,
   type MinimumSizeAction,
 } from '@/lib/settings';
+
+applyI18n();
 
 const t = (key: Parameters<typeof browser.i18n.getMessage>[0]): string =>
   browser.i18n.getMessage(key);
