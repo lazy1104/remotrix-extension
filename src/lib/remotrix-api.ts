@@ -107,9 +107,12 @@ function ensureBase(settings: ExtensionSettings): { base: string; headers: Recor
 
 export async function ping(settings?: ExtensionSettings): Promise<ApiResult<PingResponse>> {
   const cfg = settings ?? (await loadSettings());
-  const { base } = ensureBase(cfg);
+  const { base, headers } = ensureBase(cfg);
   try {
-    const res = await fetchWithTimeout(`${base}/ping`, { method: 'GET' });
+    const res = await fetchWithTimeout(`${base}/ping`, { method: 'GET', headers });
+    if (res.status === 401) {
+      throw new ApiError('unauthorized', t('unauthorized'), 401);
+    }
     if (!res.ok) throw new ApiError('http', `HTTP ${res.status}`, res.status);
     const json = await parseJson<PingResponse>(res);
     if (json.status !== 'ok' || !json.version) {

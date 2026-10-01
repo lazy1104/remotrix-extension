@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 修复 Firefox 在 Linux 另存为时把 XDG portal 临时路径（`/run/user/<uid>/doc/<随机串>`）
   当作保存目录发出去的问题；命中 portal 临时路径或 `/tmp`、`/var/tmp` 时不再传 `dir`、
   不用其 basename，改为使用应用的下载目录与 `Content-Disposition` 文件名（无则默认名）。
+- 选项页「测试连接」未携带 `Authorization`，始终 401；改为带上 `Authorization`
+  （与 `/add`、`/stat` 等端点保持一致），未配置或错误 secret 时给出本地化的
+  「未授权」提示而非裸 `HTTP 401`。
 
 ### Changed
 - 接管下载不再按下载状态判断是否转发（Chrome 另存为项常以 `interrupted` 进入），改为持久化
