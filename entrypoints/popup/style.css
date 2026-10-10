@@ -197,8 +197,7 @@ button,
   color: #fff;
 }
 
-button:hover:not(:disabled),
-.open-app:hover {
+button:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -208,8 +207,7 @@ button:disabled {
   cursor: not-allowed;
 }
 
-.open-app:hover {
-  border-color: var(--accent);
+button.open-app:hover {
   color: #fff;
   filter: brightness(1.06);
 }

@@ -16,6 +16,7 @@ export interface ApiResult<T> {
   ok: boolean;
   data?: T;
   error?: string;
+  status?: number;
 }
 
 export interface PingResponse {
@@ -121,7 +122,7 @@ export async function ping(settings?: ExtensionSettings): Promise<ApiResult<Ping
     }
     return { ok: true, data: json };
   } catch (err) {
-    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message };
+    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message, status: err instanceof ApiError ? err.status : undefined };
   }
 }
 
@@ -149,7 +150,7 @@ export async function getStat(settings?: ExtensionSettings): Promise<ApiResult<S
     }
     return { ok: true, data: json };
   } catch (err) {
-    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message };
+    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message, status: err instanceof ApiError ? err.status : undefined };
   }
 }
 
@@ -186,7 +187,7 @@ export async function addDownload(
     }
     return { ok: true, data: { action: json.action, message: json.message } };
   } catch (err) {
-    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message };
+    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message, status: err instanceof ApiError ? err.status : undefined };
   }
 }
 
@@ -202,7 +203,7 @@ export async function pauseAll(settings?: ExtensionSettings): Promise<ApiResult<
     const json = await parseJson<{ status: string }>(res);
     return { ok: json.status === 'ok', data: json, error: json.status === 'ok' ? undefined : json.status };
   } catch (err) {
-    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message };
+    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message, status: err instanceof ApiError ? err.status : undefined };
   }
 }
 
@@ -218,7 +219,7 @@ export async function resumeAll(settings?: ExtensionSettings): Promise<ApiResult
     const json = await parseJson<{ status: string }>(res);
     return { ok: json.status === 'ok', data: json, error: json.status === 'ok' ? undefined : json.status };
   } catch (err) {
-    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message };
+    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message, status: err instanceof ApiError ? err.status : undefined };
   }
 }
 
@@ -238,6 +239,6 @@ export async function wake(
     const json = await parseJson<{ status: string }>(res);
     return { ok: json.status === 'ok', data: { status: 'ok' }, error: json.status === 'ok' ? undefined : json.status };
   } catch (err) {
-    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message };
+    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message, status: err instanceof ApiError ? err.status : undefined };
   }
 }

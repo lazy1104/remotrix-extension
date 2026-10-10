@@ -45,6 +45,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 选项页「测试连接」未携带 `Authorization`，始终 401；改为带上 `Authorization`
   （与 `/add`、`/stat` 等端点保持一致），未配置或错误 secret 时给出本地化的
   「未授权」提示而非裸 `HTTP 401`。
+- 弹窗「打开应用」按钮 hover 时文字与背景同色导致内容不可见：通用
+  `button:hover:not(:disabled)` 规则特异性高于 `.open-app:hover`，把文字色
+  设为 `var(--accent)`；改用 `button.open-app:hover` 提升特异性并保持白色文字。
+- 明确「Remotrix 桌面不可达时不接管下载」契约：`/add` 调用失败（包含网络超时、
+  401 未授权、服务端 5xx、`invalid_json` 等）时，浏览器下载项不会被 `cancel` /
+  `erase`，浏览器按自身默认行为继续下载，同时通过系统通知告知失败原因；
+  Firefox 附件预拦截路径在 `/add` 失败时也不返回 `{cancel:true}`，附件由浏览器
+  走原下载流程。
+- 弹窗「打开应用」在 `GET /wake` 返回 HTTP 500（Remotrix 未运行、`SHARED` 为空）
+  时 fallback 到 `remotrix://open` 协议冷启动：避免 OS 已注册 `remotrix://` 但
+  `ping.remotrixProtocol` 仍为 `false`/字段缺失时错误弹「调起应用失败」通知。
+  其他 wake 失败（超时 / 不可达 / 401）保持原通知行为。`ApiResult` 新增可选
+  `status` 字段透传 HTTP 状态码以便调用方做条件分支。
 
 ### Docs
 - `docs/00-overview.md` 协议汇总表：`GET /ping` 鉴权由「无」改为 `Bearer`（与
@@ -90,6 +103,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - 弹窗不再展示连接/操作错误文案（仅保留状态点颜色与「全部暂停/恢复」按钮的禁用态
   作为离线指示）。
+
+### Changed
+- 弹窗「打开应用」改为按 HTTP 连通性二分路由：点击先 `ping` 探活，未连通
+  直接 `remotrix://open` 协议唤起（覆盖 Remotrix 完全关闭场景），已连通调
+  `/wake` HTTP 接口唤起。`ping.remotrixProtocol` 字段在「打开应用」流程中
+  不再作为分支条件。
+
+### Fixed
+- 修复 Firefox 下 Remotrix 进程完全关闭时点击弹窗「打开应用」无任何反应：
+  之前 `/wake` 因 `ECONNREFUSED` 立即失败、状态码为 `undefined`，未命中
+  500 回退分支而错误弹「调起应用失败」通知；改为 ping 失败时直接走
+  `remotrix://open` 协议冷启动。
 
 ## [0.1.0] - 2025-XX-XX (scaffold)
 

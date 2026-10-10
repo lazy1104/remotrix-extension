@@ -131,16 +131,17 @@ const openApp = document.getElementById('open-app') as HTMLButtonElement;
 openApp.addEventListener('click', async () => {
   openApp.disabled = true;
   try {
-    if (lastPing.remotrixProtocol === true) {
+    const pingRes = await browser.runtime.sendMessage({ type: 'remotrix/ping' });
+    if (!pingRes?.ok) {
       await browser.tabs.create({ url: 'remotrix://open' });
       return;
     }
-    const res = await browser.runtime.sendMessage({ type: 'remotrix/wake' });
-    if (!res?.ok) {
+    const wakeRes = await browser.runtime.sendMessage({ type: 'remotrix/wake' });
+    if (!wakeRes?.ok) {
       await browser.runtime.sendMessage({
         type: 'remotrix/notify',
         title: 'Remotrix',
-        message: `${browser.i18n.getMessage('openAppWakeFailed', res?.error ?? browser.i18n.getMessage('unknownError'))}`,
+        message: `${browser.i18n.getMessage('openAppWakeFailed', wakeRes.error ?? browser.i18n.getMessage('unknownError'))}`,
       });
     }
   } finally {

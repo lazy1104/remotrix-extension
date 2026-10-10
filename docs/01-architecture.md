@@ -70,21 +70,25 @@ page → contextmenu "用 Remotrix 下载"
 
 ### 打开应用（弹窗快捷入口）
 
-弹窗「打开应用」按钮按 `ping.remotrixProtocol` 分流：
+弹窗「打开应用」按钮按 **HTTP 连通性**二分路由：
 
-- `true`：浏览器导航到 `remotrix://open`。该 URL 由 Remotrix 在 OS 注册的
-  自定义协议处理器接管：
+- **未连通**（`ping` 失败 / 不可达）：浏览器直接导航到 `remotrix://open`。
+  该 URL 由 Remotrix 在 OS 注册的自定义协议处理器接管：
   - 应用关闭：OS 启动 Remotrix 可执行文件并把窗口拉起来。
   - 应用运行中（含隐藏到托盘）：次实例被 `app_single_instance::notify_if_running`
     拦截，通知主实例 `Message::ShowRequested`，窗口恢复/聚焦，次实例退出。
   一条路径覆盖开/关两态，扩展无需新增 manifest 权限（浏览器以用户手势打开
   外部协议）。具体协议注册与入参处理在 Remotrix 侧实现（`install_desktop_file`
   扩展 MimeType / Windows 注册表 / macOS Info.plist）。
-- `false` / 字段缺失（兼容旧版 Remotrix）：走 `GET {base}/wake` HTTP 端点。
-  该端点只在 Remotrix 已运行时发送 `Message::ShowRequested` 拉起前台窗口；
-  应用未运行时服务端 `SHARED` 为空返回 500，弹窗通过 `remotrix/notify` 后台
-  消息弹系统通知 `调起应用失败: <reason>`。这是 OS 协议未注册时的兜底路径，
-  不替代 `remotrix://open` 的冷启动能力。
+- **已连通**（`ping` 成功）：调用 `GET {base}/wake` HTTP 端点。
+  - wake 成功（HTTP 200 / `status:"ok"`）：完成。
+  - wake 失败（超时 / 5xx / 401）：通过 `remotrix/notify` 后台消息弹系统通知
+    `调起应用失败: <reason>`，**不**走协议（Remotrix 在线但 wake 异常时
+    走协议可能误起新进程）。
+
+不再读取 `ping.remotrixProtocol` 字段做分支。`remotrix://` 协议已注册时
+协议路径是冷启动与运行态的统一点；协议未注册时浏览器会拒绝该 URL（无通知，
+由用户在地址栏观察）。
 
 ## 接管下载快速开关（弹窗）
 
@@ -112,7 +116,10 @@ downloads 拦截做法：
   4. **成功**（`action='added'` 或 `'prompt'`——后者 Remotrix 已打开添加对话框/接受 URL）→
      `downloads.cancel(id)`（仅当 `state==='in_progress'` 可中断时）+ 一律 `downloads.erase({id})`，
      再通知；
-  5. **失败**（桌面不可达等）→ 绝不 cancel，交给浏览器继续下载，并通知失败原因。
+   5. **失败**（桌面不可达等）→ 绝不 cancel，交给浏览器继续下载，并通知失败原因。
+      这一条保证：Remotrix HTTP 不可达（含 4s 超时）、未授权、协议错配等任意
+      `/add` 失败路径下，扩展都不会 `cancel` / `erase` 任何浏览器下载项，下载
+      完全由浏览器按原配置继续；系统通知仅起告知作用，不影响下载行为。
   6. **去重**：持久化 `remotrix.handledDownloadIds`（`{id,at}`，1h TTL、上限 2000），跳过
      Service Worker 重启后重放的历史项；不再以 `state` 判断是否转发（Chrome 另存为项常以
      `interrupted` 进入，不能被 `state` 挡掉）。
