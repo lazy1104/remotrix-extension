@@ -98,6 +98,12 @@ openOptions.addEventListener('click', () => {
   void browser.runtime.openOptionsPage();
 });
 
+const openApp = document.getElementById('open-app') as HTMLButtonElement;
+openApp.addEventListener('click', () => {
+  void browser.tabs.create({ url: 'remotrix://open' });
+  window.close();
+});
+
 pauseBtn.addEventListener('click', () => void callAction('remotrix/pause-all'));
 resumeBtn.addEventListener('click', () => void callAction('remotrix/resume-all'));
 

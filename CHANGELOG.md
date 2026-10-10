@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   文件名都按浏览器另存为的选择落盘（经 `/add` 新增的 `dir`/`path` 字段）。
 
 ### Fixed
+- 修复 Edge 中点击弹窗「打开应用」按钮不开新标签页、且调不起 Remotrix 的问题：
+  改为 `browser.tabs.create({url:'remotrix://open'})` + `window.close()` 同步唤起，
+  HTML 元素从 `<a>` 改为 `<button>`。
 - 修复 Firefox 在 Linux 另存为时把 XDG portal 临时路径（`/run/user/<uid>/doc/<随机串>`）
   当作保存目录发出去的问题；命中 portal 临时路径或 `/tmp`、`/var/tmp` 时不再传 `dir`、
   不用其 basename，改为使用应用的下载目录与 `Content-Disposition` 文件名（无则默认名）。
