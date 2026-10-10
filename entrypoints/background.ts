@@ -268,6 +268,13 @@ export default defineBackground(() => {
           state: item.state,
           intercept: settings.interceptDownloads,
         });
+        if (item.state && item.state !== 'in_progress') {
+          console.log('[remotrix][download] skip-stale', {
+            url: item.url,
+            state: item.state,
+          });
+          return;
+        }
         if (!settings.interceptDownloads) return;
         await orchestrator.handleCreated(
           {
