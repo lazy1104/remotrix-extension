@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- 同步 Remotrix `GET /wake` 端点：发送 `Message::ShowRequested` 拉起已运行的
+  Remotrix 窗口（应用未运行时服务端返回 500，不能冷启动）。在 `PingResponse`
+  透传新增的 `remotrixProtocol?: boolean` 字段（OS 是否注册了 `remotrix://`
+  协议处理器）。
+- 弹窗「打开应用」按 `ping.remotrixProtocol` 分流：协议已注册时走
+  `remotrix://open`（覆盖冷启动 + 聚焦两态）；未注册或字段缺失时走
+  `GET /wake` 兜底，失败由后台通过新增的 `remotrix/notify` 消息弹系统通知
+  `调起应用失败: <原因>`。
 - 界面与文本国际化（i18n）：新增中英双语文案（`_locales/zh_CN`、`_locales/en`），
   弹窗、选项页、右键菜单、系统通知及扩展名称/描述随浏览器界面语言自动切换；
   `default_locale` 为 `zh_CN`。
@@ -37,6 +45,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 选项页「测试连接」未携带 `Authorization`，始终 401；改为带上 `Authorization`
   （与 `/add`、`/stat` 等端点保持一致），未配置或错误 secret 时给出本地化的
   「未授权」提示而非裸 `HTTP 401`。
+
+### Docs
+- `docs/00-overview.md` 协议汇总表：`GET /ping` 鉴权由「无」改为 `Bearer`（与
+  `extension_api.rs` 实际 `is_authorized` 行为对齐——secret 留空时仍需鉴权失败），
+  响应补充 `remotrixProtocol:boolean`；新增 `GET /wake` 行（仅 `ShowRequested`、
+  不能冷启动）。
+- `docs/01-architecture.md` 「打开应用」小节改写为按 `ping.remotrixProtocol`
+  分流：协议已注册走 `remotrix://open`，未注册或字段缺失走 `GET /wake` 兜底，
+  失败由 `remotrix/notify` 系统通知。
 
 ### Changed
 - 接管下载不再按下载状态判断是否转发（Chrome 另存为项常以 `interrupted` 进入），改为持久化

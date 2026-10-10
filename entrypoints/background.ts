@@ -4,6 +4,7 @@ import {
   pauseAll,
   ping,
   resumeAll,
+  wake,
 } from '@/lib/remotrix-api';
 import { isSupportedScheme, loadSettings, saveSettings, type ExtensionSettings } from '@/lib/settings';
 import { DownloadContext, type WebRequestLike } from '@/lib/download-context';
@@ -52,13 +53,25 @@ interface ResumeMessage {
   type: 'remotrix/resume-all';
 }
 
+interface WakeMessage {
+  type: 'remotrix/wake';
+}
+
+interface NotifyMessage {
+  type: 'remotrix/notify';
+  title: string;
+  message: string;
+}
+
 type BackgroundRequest =
   | SettingsMessage
   | SaveSettingsMessage
   | PingMessage
   | StatMessage
   | PauseMessage
-  | ResumeMessage;
+  | ResumeMessage
+  | WakeMessage
+  | NotifyMessage;
 
 async function notify(title: string, message: string): Promise<void> {
   if (!b) return;
@@ -151,6 +164,13 @@ export default defineBackground(() => {
                 return;
               case 'remotrix/resume-all':
                 sendResponse(await resumeAll());
+                return;
+              case 'remotrix/wake':
+                sendResponse(await wake());
+                return;
+              case 'remotrix/notify':
+                await notify(message.title, message.message);
+                sendResponse({ ok: true });
                 return;
               default: {
                 const exhaustive: never = message;

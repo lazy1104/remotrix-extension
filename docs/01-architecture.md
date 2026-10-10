@@ -70,16 +70,21 @@ page → contextmenu "用 Remotrix 下载"
 
 ### 打开应用（弹窗快捷入口）
 
-弹窗提供「打开应用」按钮，点击后浏览器导航到 `remotrix://open`。该 URL 由
-Remotrix 在 OS 注册的自定义协议处理器接管：
+弹窗「打开应用」按钮按 `ping.remotrixProtocol` 分流：
 
-- 应用关闭：OS 启动 Remotrix 可执行文件并把窗口拉起来。
-- 应用运行中（含隐藏到托盘）：次实例被 `app_single_instance::notify_if_running`
-  拦截，通知主实例 `Message::ShowRequested`，窗口恢复/聚焦，次实例退出。
-
-一条路径覆盖开/关两态，扩展无需新增 manifest 权限（浏览器以用户手势打开
-外部协议）。具体协议注册与入参处理在 Remotrix 侧实现（`install_desktop_file`
-扩展 MimeType / Windows 注册表 / macOS Info.plist）。
+- `true`：浏览器导航到 `remotrix://open`。该 URL 由 Remotrix 在 OS 注册的
+  自定义协议处理器接管：
+  - 应用关闭：OS 启动 Remotrix 可执行文件并把窗口拉起来。
+  - 应用运行中（含隐藏到托盘）：次实例被 `app_single_instance::notify_if_running`
+    拦截，通知主实例 `Message::ShowRequested`，窗口恢复/聚焦，次实例退出。
+  一条路径覆盖开/关两态，扩展无需新增 manifest 权限（浏览器以用户手势打开
+  外部协议）。具体协议注册与入参处理在 Remotrix 侧实现（`install_desktop_file`
+  扩展 MimeType / Windows 注册表 / macOS Info.plist）。
+- `false` / 字段缺失（兼容旧版 Remotrix）：走 `GET {base}/wake` HTTP 端点。
+  该端点只在 Remotrix 已运行时发送 `Message::ShowRequested` 拉起前台窗口；
+  应用未运行时服务端 `SHARED` 为空返回 500，弹窗通过 `remotrix/notify` 后台
+  消息弹系统通知 `调起应用失败: <reason>`。这是 OS 协议未注册时的兜底路径，
+  不替代 `remotrix://open` 的冷启动能力。
 
 ## 接管下载快速开关（弹窗）
 

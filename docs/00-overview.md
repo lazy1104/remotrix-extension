@@ -21,11 +21,12 @@
 
 | 方法 / 路径 | 鉴权 | body / 响应 |
 |---|---|---|
-| `GET /ping` | 无 | `{status:"ok", version:string}` |
+| `GET /ping` | Bearer | `{status:"ok", version:string, remotrixProtocol:boolean}` |
 | `GET /stat` | Bearer（secret 留空时免鉴权） | camelCase 字符串：`downloadSpeed`, `uploadSpeed`, `numActive`, `numWaiting`, `numStopped`, `numStoppedTotal` |
 | `POST /add` | Bearer | 请求：`{url, finalUrl?, referer?, cookie?, filename?, userAgent?, dir?, path?, requestHeaders?:[{name,value}]}`；响应：`{action:"added"\|"prompt"\|"error", message?}`；非法 400；未授权 401 `{status:"error",error:"unauthorized"}` |
 | `POST /pause-all` | Bearer | `{status:"ok"}` |
 | `POST /resume-all` | Bearer | `{status:"ok"}` |
+| `GET /wake` | Bearer | 无 body；响应 `{status:"ok"}`；仅发送 `Message::ShowRequested` 拉起已运行的 Remotrix 窗口（应用未运行时服务端 `SHARED` 为空，返回 500），不能冷启动。 |
 
 - 鉴权头：`Authorization: Bearer <secret>`；secret 为空字符串时不携带。
 - 服务端协议白名单：`http | https | ftp | magnet | ed2k | thunder`。扩展侧

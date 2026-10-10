@@ -21,6 +21,7 @@ export interface ApiResult<T> {
 export interface PingResponse {
   status: 'ok';
   version: string;
+  remotrixProtocol?: boolean;
 }
 
 export interface StatResponse {
@@ -222,3 +223,21 @@ export async function resumeAll(settings?: ExtensionSettings): Promise<ApiResult
 }
 
 export { ApiError };
+
+export async function wake(
+  settings?: ExtensionSettings,
+): Promise<ApiResult<{ status: 'ok' }>> {
+  const cfg = settings ?? (await loadSettings());
+  const { base, headers } = ensureBase(cfg);
+  try {
+    const res = await fetchWithTimeout(`${base}/wake`, { method: 'GET', headers });
+    if (res.status === 401) {
+      throw new ApiError('unauthorized', t('unauthorized'), 401);
+    }
+    if (!res.ok) throw new ApiError('http', `HTTP ${res.status}`, res.status);
+    const json = await parseJson<{ status: string }>(res);
+    return { ok: json.status === 'ok', data: { status: 'ok' }, error: json.status === 'ok' ? undefined : json.status };
+  } catch (err) {
+    return { ok: false, error: err instanceof ApiError ? err.message : (err as Error).message };
+  }
+}

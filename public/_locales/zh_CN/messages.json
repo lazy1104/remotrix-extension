@@ -12,6 +12,7 @@
   "pauseAll": { "message": "全部暂停" },
   "resumeAll": { "message": "全部恢复" },
   "openApp": { "message": "打开应用" },
+  "openAppWakeFailed": { "message": "调起应用失败: $1" },
   "optionsTitle": { "message": "Remotrix 设置" },
   "hostLabel": { "message": "主机" },
   "hostHelp": { "message": "通常为 127.0.0.1" },

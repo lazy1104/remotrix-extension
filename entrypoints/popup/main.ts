@@ -18,6 +18,13 @@ const interceptEl = document.getElementById('intercept-downloads') as HTMLInputE
 
 let currentSettings: ExtensionSettings | null = null;
 
+interface PingSnapshot {
+  ok: boolean;
+  remotrixProtocol?: boolean;
+  error?: string;
+}
+let lastPing: PingSnapshot = { ok: false };
+
 const REFRESH_INTERVAL_MS = 1000;
 let refreshing = false;
 
@@ -48,6 +55,28 @@ async function refreshStat(): Promise<void> {
     }
   } finally {
     refreshing = false;
+  }
+}
+
+async function refreshPing(): Promise<void> {
+  try {
+    const res = await browser.runtime.sendMessage({ type: 'remotrix/ping' });
+    if (res?.ok && res.data) {
+      const data = res.data as { remotrixProtocol?: boolean };
+      lastPing = {
+        ok: true,
+        remotrixProtocol:
+          typeof data.remotrixProtocol === 'boolean' ? data.remotrixProtocol : lastPing.remotrixProtocol,
+      };
+    } else {
+      lastPing = { ok: false, remotrixProtocol: lastPing.remotrixProtocol, error: res?.error };
+    }
+  } catch (err) {
+    lastPing = {
+      ok: false,
+      remotrixProtocol: lastPing.remotrixProtocol,
+      error: err instanceof Error ? err.message : String(err),
+    };
   }
 }
 
@@ -99,9 +128,25 @@ openOptions.addEventListener('click', () => {
 });
 
 const openApp = document.getElementById('open-app') as HTMLButtonElement;
-openApp.addEventListener('click', () => {
-  void browser.tabs.create({ url: 'remotrix://open' });
-  window.close();
+openApp.addEventListener('click', async () => {
+  openApp.disabled = true;
+  try {
+    if (lastPing.remotrixProtocol === true) {
+      await browser.tabs.create({ url: 'remotrix://open' });
+      return;
+    }
+    const res = await browser.runtime.sendMessage({ type: 'remotrix/wake' });
+    if (!res?.ok) {
+      await browser.runtime.sendMessage({
+        type: 'remotrix/notify',
+        title: 'Remotrix',
+        message: `${browser.i18n.getMessage('openAppWakeFailed', res?.error ?? browser.i18n.getMessage('unknownError'))}`,
+      });
+    }
+  } finally {
+    openApp.disabled = false;
+    window.close();
+  }
 });
 
 pauseBtn.addEventListener('click', () => void callAction('remotrix/pause-all'));
@@ -113,6 +158,7 @@ void (async () => {
     currentSettings = settings;
     interceptEl.checked = settings.interceptDownloads;
   }
-  await refreshStat();
+  await Promise.all([refreshStat(), refreshPing()]);
   setInterval(() => void refreshStat(), REFRESH_INTERVAL_MS);
+  setInterval(() => void refreshPing(), REFRESH_INTERVAL_MS);
 })();

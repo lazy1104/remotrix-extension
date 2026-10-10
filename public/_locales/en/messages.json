@@ -12,6 +12,7 @@
   "pauseAll": { "message": "Pause all" },
   "resumeAll": { "message": "Resume all" },
   "openApp": { "message": "Open app" },
+  "openAppWakeFailed": { "message": "Failed to launch app: $1" },
   "optionsTitle": { "message": "Remotrix Settings" },
   "hostLabel": { "message": "Host" },
   "hostHelp": { "message": "Usually 127.0.0.1" },
