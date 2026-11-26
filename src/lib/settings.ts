@@ -65,9 +65,18 @@ export async function saveSettings(settings: ExtensionSettings): Promise<void> {
 }
 
 export function getBaseUrl(settings: Pick<ExtensionSettings, 'host' | 'port'>): string {
-  const host = settings.host?.trim() || DEFAULT_SETTINGS.host;
-  const port = settings.port > 0 ? settings.port : DEFAULT_SETTINGS.port;
+  const host = sanitizeHost(settings.host);
+  const port =
+    Number.isFinite(settings.port) && settings.port > 0 && settings.port <= 65535
+      ? settings.port
+      : DEFAULT_SETTINGS.port;
   return `http://${host}:${port}`;
+}
+
+function sanitizeHost(raw: string | undefined): string {
+  const host = raw?.trim() ?? '';
+  if (!host || /[\s/\\]/.test(host)) return DEFAULT_SETTINGS.host;
+  return host;
 }
 
 export function buildAuthHeaders(settings: Pick<ExtensionSettings, 'secret'>): Record<string, string> {
