@@ -12,6 +12,15 @@ import { DownloadOrchestrator } from '@/lib/download-orchestrator';
 
 const MENU_ID = 'remotrix-download-link';
 
+const STALE_REPLAY_MAX_AGE_MS = 5 * 60 * 1000;
+
+function isFreshDownload(startTime: string | undefined): boolean {
+  if (!startTime) return false;
+  const startedAt = Date.parse(startTime);
+  if (!Number.isFinite(startedAt)) return false;
+  return Date.now() - startedAt <= STALE_REPLAY_MAX_AGE_MS;
+}
+
 const b: typeof browser | undefined =
   typeof browser !== 'undefined'
     ? browser
@@ -268,10 +277,11 @@ export default defineBackground(() => {
           state: item.state,
           intercept: settings.interceptDownloads,
         });
-        if (item.state && item.state !== 'in_progress') {
+        if (item.state && item.state !== 'in_progress' && !isFreshDownload(item.startTime)) {
           console.log('[remotrix][download] skip-stale', {
             url: item.url,
             state: item.state,
+            startTime: item.startTime,
           });
           return;
         }
