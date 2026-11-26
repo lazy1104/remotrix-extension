@@ -181,6 +181,9 @@ export async function addDownload(
     if (res.status === 401) {
       throw new ApiError('unauthorized', t('unauthorized'), 401);
     }
+    if (res.status >= 500) {
+      throw new ApiError('http', `HTTP ${res.status}`, res.status);
+    }
     const json = await parseJson<AddResponse>(res);
     if (!json.action) {
       throw new ApiError('missing_action', t('apiMissingAction'));
