@@ -10,7 +10,6 @@ export interface ExtensionSettings {
   host: string;
   port: number;
   secret: string;
-  autoSubmit: boolean;
   interceptDownloads: boolean;
   useAppDownloadPath: boolean;
   minimumFileSize: MinimumFileSizeSettings;
@@ -20,7 +19,6 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   host: '127.0.0.1',
   port: 29110,
   secret: '',
-  autoSubmit: true,
   interceptDownloads: false,
   useAppDownloadPath: true,
   minimumFileSize: { enabled: true, sizeMb: 5, unknownSizeAction: 'intercept' },
@@ -36,7 +34,6 @@ export async function loadSettings(): Promise<ExtensionSettings> {
     host: typeof raw.host === 'string' && raw.host ? raw.host : DEFAULT_SETTINGS.host,
     port: typeof raw.port === 'number' && raw.port > 0 && raw.port <= 65535 ? raw.port : DEFAULT_SETTINGS.port,
     secret: typeof raw.secret === 'string' ? raw.secret : DEFAULT_SETTINGS.secret,
-    autoSubmit: typeof raw.autoSubmit === 'boolean' ? raw.autoSubmit : DEFAULT_SETTINGS.autoSubmit,
     interceptDownloads:
       typeof raw.interceptDownloads === 'boolean' ? raw.interceptDownloads : DEFAULT_SETTINGS.interceptDownloads,
     useAppDownloadPath:

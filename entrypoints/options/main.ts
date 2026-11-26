@@ -16,7 +16,6 @@ const form = document.getElementById('settings-form') as HTMLFormElement;
 const hostEl = document.getElementById('host') as HTMLInputElement;
 const portEl = document.getElementById('port') as HTMLInputElement;
 const secretEl = document.getElementById('secret') as HTMLInputElement;
-const autoSubmitEl = document.getElementById('auto-submit') as HTMLInputElement;
 const interceptEl = document.getElementById('intercept-downloads') as HTMLInputElement;
 const useAppDownloadPathEl = document.getElementById('use-app-download-path') as HTMLInputElement;
 const minSizeEnabledEl = document.getElementById('min-size-enabled') as HTMLInputElement;
@@ -35,7 +34,6 @@ function readForm(): ExtensionSettings {
     host: hostEl.value.trim() || DEFAULT_SETTINGS.host,
     port: Number.isFinite(port) && port > 0 ? port : DEFAULT_SETTINGS.port,
     secret: secretEl.value,
-    autoSubmit: autoSubmitEl.checked,
     interceptDownloads: interceptEl.checked,
     useAppDownloadPath: useAppDownloadPathEl.checked,
     minimumFileSize: {
@@ -50,7 +48,6 @@ function paintForm(s: ExtensionSettings): void {
   hostEl.value = s.host;
   portEl.value = String(s.port);
   secretEl.value = s.secret;
-  autoSubmitEl.checked = s.autoSubmit;
   interceptEl.checked = s.interceptDownloads;
   useAppDownloadPathEl.checked = s.useAppDownloadPath;
   minSizeEnabledEl.checked = s.minimumFileSize.enabled;

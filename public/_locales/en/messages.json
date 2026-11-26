@@ -21,7 +21,7 @@
   "secretLabel": { "message": "Secret" },
   "secretPlaceholder": { "message": "Copy from Remotrix" },
   "behaviorLegend": { "message": "Behavior" },
-  "autoSubmitLabel": { "message": "Skip confirmation dialog on context-menu submit" },
+  "autoSubmitNote": { "message": "Whether right-click submits open the confirmation dialog is controlled by the Remotrix app's \"Auto-submit downloads\" setting" },
   "interceptBrowserLabel": { "message": "Take over browser downloads (off by default; risk of download loops)" },
   "useAppDownloadPathLabel": { "message": "Always use the app's download directory" },
   "useAppDownloadPathHelp": { "message": "On: intercepted downloads always save to Remotrix's download directory, only following the name chosen in Save As; Off: follow the directory and filename chosen in the browser's Save As dialog" },
