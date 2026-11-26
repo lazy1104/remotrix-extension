@@ -53,13 +53,15 @@
 
 | 方法 / 路径 | 鉴权 | 说明 |
 |---|---|---|
-| `GET /ping` | 无 | `{status:"ok", version}` |
-| `GET /stat` | Bearer（secret 留空时免鉴权） | `{downloadSpeed, uploadSpeed, numActive, numWaiting, numStopped, numStoppedTotal}`（camelCase 字符串） |
-| `POST /add` | Bearer | body: `{url, finalUrl?, referer?, cookie?, filename?, userAgent?, requestHeaders?:[{name,value}]}` → `{action:"added" \| "prompt" \| "error", message?}` |
+| `GET /ping` | Bearer | `{status:"ok", version, remotrixProtocol}` |
+| `GET /stat` | Bearer | `{downloadSpeed, uploadSpeed, numActive, numWaiting, numStopped, numStoppedTotal}`（camelCase 字符串） |
+| `POST /add` | Bearer | body: `{url, finalUrl?, referer?, cookie?, filename?, userAgent?, dir?, path?, requestHeaders?:[{name,value}]}` → `{action:"added" \| "prompt" \| "error", message?}` |
 | `POST /pause-all` | Bearer | `{status:"ok"}` |
 | `POST /resume-all` | Bearer | `{status:"ok"}` |
+| `GET /wake` | Bearer | `{status:"ok"}`；仅拉起已运行的 Remotrix 窗口（未运行时返回 500，不能冷启动） |
 
-- 鉴权：`Authorization: Bearer <secret>`，secret 为空字符串时不携带该头（仅本地回环生效）。
+- 鉴权：`Authorization: Bearer <secret>`。**所有端点（含 `/ping`）都必须携带 secret**；
+  secret 为空时服务端直接 401，不存在「留空免鉴权」。
 - 服务端接受的协议：`http | https | ftp | magnet | ed2k | thunder`。`file:`、`data:` 等
   会被拒绝（扩展侧会复用此规则提前报错）。
 - 401 统一返回 `{status:"error",error:"unauthorized"}`。
@@ -80,12 +82,13 @@
 
 - `contextMenus`：注册右键菜单「用 Remotrix 下载」。
 - `storage`：保存选项页配置。
-- `downloads`：开启「浏览器下载接管」时使用。
-- `host_permissions`：Chrome 构建使用 `http://127.0.0.1:*/`、`http://localhost:*/`
-  （通配端口 `*` 允许任意本地回环端口）。Firefox match pattern **不允许 host 部分
-  带端口**，且 Firefox 扩展页面发 fetch 不依赖 `host_permissions`（仅依赖
-  Remotrix 端 CORS 放行 `moz-extension://` origin），因此 Firefox 构建省略此字段。
-- `notifications`：右键提交结果反馈。
+- `downloads`：开启「浏览器下载接管」时使用（取消/擦除原下载项）。
+- `webRequest`：捕获下载请求的 Cookie / 请求头 / `Content-Disposition` 文件名。
+- Chrome 额外使用 `downloads.ui` 隐藏下载条；Firefox 额外使用 `webRequestBlocking`
+  在保存框弹出前拦截 `attachment` 附件。
+- `host_permissions`：`http://*/*`、`https://*/*`（观察请求头 + 访问本地 Remotrix；
+  match pattern 会忽略端口，因此无需额外声明 `127.0.0.1:<port>`）。
+- `notifications`：右键提交 / 接管结果反馈。
 
 ## 图标来源
 

@@ -25,7 +25,7 @@ remotrix-extension/
 │   └── 03-build-debug.md
 ├── src/lib/                    # 跨 entrypoint 复用
 │   ├── settings.ts             # 配置 + getBaseUrl + 协议白名单
-│   ├── remotrix-api.ts         # ping / stat / add / pause-all / resume-all
+│   ├── remotrix-api.ts         # ping / stat / add / pause-all / resume-all / wake
 │   ├── download-context.ts     # webRequest 请求头/Cookie/文件名捕获 + 组装 AddPayload
 │   ├── download-orchestrator.ts# downloads 接管编排（onCreated + Firefox 预拦截）
 │   └── stat-format.ts          # 字节、速度格式化
@@ -65,6 +65,8 @@ page → contextmenu "用 Remotrix 下载"
 | `remotrix/stat` | — | `ApiResult<StatResponse>` |
 | `remotrix/pause-all` | — | `ApiResult<{status}>` |
 | `remotrix/resume-all` | — | `ApiResult<{status}>` |
+| `remotrix/wake` | — | `ApiResult<{status}>` |
+| `remotrix/notify` | `{title, message}` | `{ok:true}`（系统通知） |
 
 每个消息处理器返回 `true`（异步 `sendResponse`）。
 
@@ -171,8 +173,8 @@ downloads 拦截做法：
 - 两者均含 `notifications`（右键提交/接管结果反馈）。
 - 选项页经 HTML `manifest.open_in_tab` 声明在独立标签页打开（`wxt.config.ts` 中不再重复
   配置 `options_ui`）。
-- 两者 `host_permissions` 增加 `http://*/*`、`https://*/*`（观察下载请求头所需；
-  保留 `127.0.0.1`/`localhost` loopback 供 fetch Remotrix）。
+- 两者 `host_permissions` 为 `http://*/*`、`https://*/*`（观察下载请求头所需；
+  match pattern 忽略端口，`127.0.0.1` / `localhost` 已被覆盖，不再单独声明）。
 - 仅当 `interceptDownloads=true` 且 URL 为 http(s) 时才捕获/转发请求头上下文，捕获带 5 分钟 TTL 上限并定期清理。
 - 未使用 `cookies` API 权限：cookie 直接从被观察请求头取得。
 - 转发请求头剔除范围：`cookie` / `referer` 单独提取后从 `requestHeaders` 中剔除；
@@ -181,8 +183,8 @@ downloads 拦截做法：
 
 ## API client 设计
 
-`src/lib/remotrix-api.ts` 暴露五个函数：`ping`、`getStat`、`addDownload`、
-`pauseAll`、`resumeAll`。统一规则：
+`src/lib/remotrix-api.ts` 暴露六个函数：`ping`、`getStat`、`addDownload`、
+`pauseAll`、`resumeAll`、`wake`。统一规则：
 
 1. base 由 `getBaseUrl(settings)` 计算；settings 未传时 `loadSettings()`。
 2. 请求头 `Content-Type: application/json` + 可选 `Authorization: Bearer <secret>`。
@@ -200,7 +202,6 @@ interface ExtensionSettings {
   host: string;             // 默认 "127.0.0.1"
   port: number;             // 默认 29110
   secret: string;           // 默认 ""
-  autoSubmit: boolean;      // 默认 true（保留字段，预留给 /add autoSubmit=false 的未来扩展）
   interceptDownloads: boolean; // 默认 false
   useAppDownloadPath: boolean; // 默认 true（统一使用应用的下载目录，见下载接管）
   minimumFileSize: {        // 默认 { enabled:true, sizeMb:5, unknownSizeAction:'intercept' }
@@ -222,8 +223,9 @@ interface ExtensionSettings {
   + `strict_min_version: "109.0"`。
 
 `name: "__MSG_extName__"`、`short_name: "Remotrix"`、`icons` 16/32/48/128，
-`action.default_icon` 同前三个尺寸，`action.default_popup: popup/index.html`，
-`options_ui.open_in_tab: true`。`default_locale: "zh_CN"`。
+`action.default_icon` 同前三个尺寸，`action.default_popup` 由 WXT 生成，
+`options_ui.open_in_tab: true` 由 `entrypoints/options/index.html` 的
+`<meta name="manifest.open_in_tab" content="true">` 声明。`default_locale: "zh_CN"`。
 
 ### 国际化（i18n）
 

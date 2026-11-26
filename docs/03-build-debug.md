@@ -6,7 +6,7 @@
 |---|---|
 | `pnpm install` | 安装依赖（Node ≥ 20） |
 | `pnpm prepare` | `wxt prepare`：生成 `.wxt/tsconfig.json` 与 `.wxt/types/*` |
-| `pnpm typecheck` | `wxt typecheck`：跨 chrome/firefox 两套类型 |
+| `pnpm typecheck` | `tsc --noEmit`：跨 chrome/firefox 两套类型 |
 | `pnpm dev:chrome` / `dev:firefox` | 监听源码，构建产物到 `.output/chrome-mv3` / `.output/firefox-mv3`；修改自动重载 |
 | `pnpm build:chrome` / `build:firefox` | 生产构建 |
 | `pnpm zip:chrome` / `zip:firefox` | 打包为 zip（用于商店上传） |
@@ -35,11 +35,11 @@ pnpm zip:firefox-mv2       # → .output/remotrix-extension-<version>-firefox-mv
 `about:debugging#/runtime/this-firefox` → 「临时载入附加组件」→ 选择
 `.output/firefox-mv2/manifest.json`。
 
-**Firefox 商店发布**：Firefox AMO 自 2024 年起要求 MV3，但 MV3 在本地 temp
-loading 仍有兼容问题。本仓库**发布前需另行把 MV3 切到
-`background.service_worker`**（Firefox 128+ 支持，Zen 1.22 = Firefox 156 满足）；
-当前 `pnpm build:firefox` / `pnpm zip:firefox` 走 MV3 + `background.scripts`，
-仅用于 CI / 商店构建，不建议本地临时载入测试。
+**Firefox 商店发布**：Firefox AMO 自 2024 年起要求 MV3。**Firefox 不支持
+`background.service_worker`**（[bug 1573659](https://bugzilla.mozilla.org/show_bug.cgi?id=1573659)），
+MV3 的官方形态就是 `background.scripts` 事件页，因此当前
+`pnpm build:firefox` / `pnpm zip:firefox` 的产物可直接提交 AMO，**不要**改成
+`service_worker`。本地临时载入若遇到兼容问题，按上面的 MV2 流程调试。
 
 **`build`/`zip` 脚本都会**自动把 `popup.html` / `options.html` 里
 `/chunks/...`、`/assets/...` 改写为 `./chunks/...`、`./assets/...`，否则
@@ -61,7 +61,7 @@ Firefox `moz-extension://` 页面解析失败。
 3. 在任意页面右键一个 `https://` 链接 → 「用 Remotrix 下载」，应弹出「已添加」。
 4. Remotrix 桌面端应出现任务；如开启了「在 Remotrix 中显示添加对话框」则提示
    `action:"prompt"`。
-5. 弹窗应显示六个统计字段；点「全部暂停」/「全部恢复」状态应随之变化。
+5. 弹窗应显示下载/上传速度与下载中/等待/已停止计数；点「全部暂停」/「全部恢复」状态应随之变化。
 6. 点「打开应用」按钮 → Remotrix 桌面窗口被唤起。**应用关闭**时应启动进程并
    显示窗口；**应用运行中**（含已隐藏到托盘）应恢复/聚焦窗口，不重复开进程。
    需 Remotrix 已注册 `remotrix://` 协议处理器。

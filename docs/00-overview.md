@@ -10,7 +10,8 @@
 ## 核心约束
 
 - **不联网**：扩展仅与本地回环 HTTP 服务 `http://127.0.0.1:<port>` 通信，不向任何
-  远端发起业务请求。`host_permissions` 只授权 `127.0.0.1:*` 与 `localhost:*`。
+  远端发起业务请求。`host_permissions` 为 `http://*/*`、`https://*/*`（需要观察
+  下载请求头；match pattern 忽略端口，loopback 已被覆盖）。
 - **协议仅一份**：`src/lib/remotrix-api.ts` 是与 Remotrix 通信的唯一入口；popup 与
   options 一律经 `runtime.sendMessage` 走后台，**禁止在 popup/options 中 `fetch`**
   Remotrix。
@@ -22,13 +23,14 @@
 | 方法 / 路径 | 鉴权 | body / 响应 |
 |---|---|---|
 | `GET /ping` | Bearer | `{status:"ok", version:string, remotrixProtocol:boolean}` |
-| `GET /stat` | Bearer（secret 留空时免鉴权） | camelCase 字符串：`downloadSpeed`, `uploadSpeed`, `numActive`, `numWaiting`, `numStopped`, `numStoppedTotal` |
+| `GET /stat` | Bearer | camelCase 字符串：`downloadSpeed`, `uploadSpeed`, `numActive`, `numWaiting`, `numStopped`, `numStoppedTotal` |
 | `POST /add` | Bearer | 请求：`{url, finalUrl?, referer?, cookie?, filename?, userAgent?, dir?, path?, requestHeaders?:[{name,value}]}`；响应：`{action:"added"\|"prompt"\|"error", message?}`；非法 400；未授权 401 `{status:"error",error:"unauthorized"}` |
 | `POST /pause-all` | Bearer | `{status:"ok"}` |
 | `POST /resume-all` | Bearer | `{status:"ok"}` |
 | `GET /wake` | Bearer | 无 body；响应 `{status:"ok"}`；仅发送 `Message::ShowRequested` 拉起已运行的 Remotrix 窗口（应用未运行时服务端 `SHARED` 为空，返回 500），不能冷启动。 |
 
-- 鉴权头：`Authorization: Bearer <secret>`；secret 为空字符串时不携带。
+- 鉴权头：`Authorization: Bearer <secret>`；服务端所有端点（含 `/ping`）都要求
+  secret 非空且匹配，secret 为空时一律 401。
 - 服务端协议白名单：`http | https | ftp | magnet | ed2k | thunder`。扩展侧
   `isSupportedScheme()` 复用该集合提前拒绝，避免无效请求。
 - Remotrix 默认端口 `29110`（`EXTENSION_API_DEFAULT_PORT`，范围 `1024–65535`）。
@@ -37,7 +39,7 @@
 ## v1 范围
 
 - 右键「用 Remotrix 下载」菜单（`contextMenus`，`link`）。
-- 选项页：host / port / secret / autoSubmit / interceptDownloads，「测试连接」。
+- 选项页：host / port / secret / interceptDownloads，「测试连接」。
 - 工具栏弹窗：连接状态、`/stat`、`/pause-all`、`/resume-all`、`打开应用`（经
   OS 自定义协议 `remotrix://open` 调起桌面窗口，覆盖关闭/运行两态）、「接管
   浏览器下载」快速开关（与选项页双向同步）。
