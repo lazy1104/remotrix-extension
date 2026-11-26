@@ -27,6 +27,12 @@ let lastPing: PingSnapshot = { ok: false };
 
 const REFRESH_INTERVAL_MS = 1000;
 let refreshing = false;
+let actionBusy = false;
+
+function resetActionButtons(): void {
+  pauseBtn.disabled = false;
+  resumeBtn.disabled = false;
+}
 
 function setState(state: 'ok' | 'warn' | 'err' | 'unknown'): void {
   dot.dataset.state = state;
@@ -48,6 +54,7 @@ async function refreshStat(): Promise<void> {
     if (res?.ok && res.data) {
       paintStat(res.data as StatResponse);
       setState('ok');
+      if (!actionBusy) resetActionButtons();
     } else {
       setState('err');
       pauseBtn.disabled = true;
@@ -81,16 +88,20 @@ async function refreshPing(): Promise<void> {
 }
 
 async function callAction(type: 'remotrix/pause-all' | 'remotrix/resume-all'): Promise<void> {
+  actionBusy = true;
   pauseBtn.disabled = true;
   resumeBtn.disabled = true;
-  const res = await browser.runtime.sendMessage({ type });
-  if (res?.ok) {
-    await refreshStat();
-  } else {
-    setState('err');
+  try {
+    const res = await browser.runtime.sendMessage({ type });
+    if (res?.ok) {
+      await refreshStat();
+    } else {
+      setState('err');
+    }
+  } finally {
+    actionBusy = false;
+    resetActionButtons();
   }
-  pauseBtn.disabled = false;
-  resumeBtn.disabled = false;
 }
 
 async function loadSettings(): Promise<ExtensionSettings | null> {
