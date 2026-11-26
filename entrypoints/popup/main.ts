@@ -18,13 +18,6 @@ const interceptEl = document.getElementById('intercept-downloads') as HTMLInputE
 
 let currentSettings: ExtensionSettings | null = null;
 
-interface PingSnapshot {
-  ok: boolean;
-  remotrixProtocol?: boolean;
-  error?: string;
-}
-let lastPing: PingSnapshot = { ok: false };
-
 const REFRESH_INTERVAL_MS = 1000;
 let refreshing = false;
 let actionBusy = false;
@@ -60,30 +53,12 @@ async function refreshStat(): Promise<void> {
       pauseBtn.disabled = true;
       resumeBtn.disabled = true;
     }
+  } catch {
+    setState('err');
+    pauseBtn.disabled = true;
+    resumeBtn.disabled = true;
   } finally {
     refreshing = false;
-  }
-}
-
-async function refreshPing(): Promise<void> {
-  try {
-    const res = await browser.runtime.sendMessage({ type: 'remotrix/ping' });
-    if (res?.ok && res.data) {
-      const data = res.data as { remotrixProtocol?: boolean };
-      lastPing = {
-        ok: true,
-        remotrixProtocol:
-          typeof data.remotrixProtocol === 'boolean' ? data.remotrixProtocol : lastPing.remotrixProtocol,
-      };
-    } else {
-      lastPing = { ok: false, remotrixProtocol: lastPing.remotrixProtocol, error: res?.error };
-    }
-  } catch (err) {
-    lastPing = {
-      ok: false,
-      remotrixProtocol: lastPing.remotrixProtocol,
-      error: err instanceof Error ? err.message : String(err),
-    };
   }
 }
 
@@ -98,6 +73,8 @@ async function callAction(type: 'remotrix/pause-all' | 'remotrix/resume-all'): P
     } else {
       setState('err');
     }
+  } catch {
+    setState('err');
   } finally {
     actionBusy = false;
     resetActionButtons();
@@ -170,7 +147,6 @@ void (async () => {
     currentSettings = settings;
     interceptEl.checked = settings.interceptDownloads;
   }
-  await Promise.all([refreshStat(), refreshPing()]);
+  await refreshStat();
   setInterval(() => void refreshStat(), REFRESH_INTERVAL_MS);
-  setInterval(() => void refreshPing(), REFRESH_INTERVAL_MS);
 })();
