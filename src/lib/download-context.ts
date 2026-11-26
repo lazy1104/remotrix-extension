@@ -76,6 +76,12 @@ function dirname(p: string): string | undefined {
   return idx >= 0 ? p.slice(0, idx) : undefined;
 }
 
+function safeFilename(name: string): string | undefined {
+  const base = basename(name).trim();
+  if (!base || base === '.' || base === '..') return undefined;
+  return base;
+}
+
 function isUnreliableDiskPath(p: string): boolean {
   return (
     /^\/run\/user\/\d+\/doc\//.test(p) ||
@@ -189,17 +195,18 @@ export class DownloadContext {
       if (isAbsoluteDiskPath(raw)) {
         if (!isUnreliableDiskPath(raw)) {
           diskDir = dirname(raw);
-          diskName = basename(raw);
+          diskName = safeFilename(raw);
         }
       } else {
-        diskName = raw;
+        diskName = safeFilename(raw);
       }
     }
     if (opts.sendPath && diskDir && diskName) {
       payload.dir = diskDir;
       payload.filename = diskName;
     } else {
-      const filename = diskName ?? this.getFilename(normalizeUrl(effective));
+      const captured = this.getFilename(normalizeUrl(effective));
+      const filename = diskName ?? (captured ? safeFilename(captured) : undefined);
       if (filename) payload.filename = filename;
     }
 
@@ -304,6 +311,9 @@ export class DownloadContext {
     }
     for (const [key, entry] of this.contentLengths) {
       if (now - entry.capturedAt > CAPTURE_TTL_MS) this.contentLengths.delete(key);
+    }
+    for (const [key, entry] of this.filenames) {
+      if (now - entry.capturedAt > CAPTURE_TTL_MS) this.filenames.delete(key);
     }
   }
 }
