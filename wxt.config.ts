@@ -30,11 +30,7 @@ export default defineConfig({
             'downloads.ui',
             'notifications',
           ],
-    host_permissions: [
-      ...(browser === 'firefox' ? [] : ['http://127.0.0.1:*/', 'http://localhost:*/']),
-      'http://*/*',
-      'https://*/*',
-    ],
+    host_permissions: ['http://*/*', 'https://*/*'],
     icons: {
       16: 'icon/icon-16.png',
       32: 'icon/icon-32.png',
@@ -50,7 +46,7 @@ export default defineConfig({
         48: 'icon/icon-48.png',
       },
     },
-    minimum_chrome_version: '109',
+    ...(browser !== 'firefox' && { minimum_chrome_version: '109' }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {
