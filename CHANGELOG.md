@@ -61,6 +61,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 修复接管带引号 `Content-Disposition` 文件名的下载时，文件名末尾多出一个双引号
   （如 `xxx.zip"`，在 Windows 上还是非法字符）；同时不再截断引号内合法的分号
   （`filename="a;b.zip"` 现在得到 `a;b.zip`）。
+- 修复接管开启时，短时间内已离开「下载中」状态的下载（如迅速转入中断）被当作旧项
+  跳过、未转交 Remotrix 的问题。
+- 修复弹窗「全部暂停 / 全部恢复」在请求进行中被 1 秒状态刷新提前重新启用、可能重复
+  点击的问题。
 
 ### Docs
 - `docs/00-overview.md` 协议汇总表：`GET /ping` 鉴权由「无」改为 `Bearer`（与
@@ -86,6 +90,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 选项页移除顶部标题/说明文案及 secret 「留空 = 免鉴权」提示。
 - 选项页「统一使用应用的下载目录」帮助文字从 checkbox 行内拆出为独立块，
   避免在窄卡片里被挤成右侧窄列。
+- 选项页移除「右键提交时跳过确认弹框」开关：右键提交是否弹出确认框，改由 Remotrix
+  桌面端「自动提交下载」设置决定。
 
 ### Fixed
 - 修复「另存为」等下载在接管开启时未被可靠接管的问题：转交失败时不再错误丢下载，
