@@ -96,7 +96,14 @@ async function notify(title: string, message: string): Promise<void> {
   }
 }
 
-async function ensureContextMenu(): Promise<void> {
+let contextMenuTask: Promise<void> | undefined;
+
+function ensureContextMenu(): Promise<void> {
+  contextMenuTask ??= createContextMenu();
+  return contextMenuTask;
+}
+
+async function createContextMenu(): Promise<void> {
   if (!b) return;
   try {
     await b.contextMenus.removeAll();
@@ -264,7 +271,7 @@ export default defineBackground(() => {
 
     b.storage?.onChanged?.addListener((changes, area) => {
       if (area !== 'local') return;
-      if (!(changes['remotrix.settings']?.newValue)) return;
+      if (!changes['remotrix.settings']) return;
       void applySettings();
     });
 
