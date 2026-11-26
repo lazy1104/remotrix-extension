@@ -66,6 +66,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   点击的问题。
 - 修复 Firefox 关闭「接管浏览器下载」后，`Content-Disposition: attachment` 附件仍会在
   保存框弹出前被拦截并转交 Remotrix 的问题：预拦截路径现在同样遵循接管开关。
+- 修复 Chrome 下载创建瞬间 `totalBytes` 为 `0` 时被当作「已知 0 字节」，导致没有
+  `Content-Length` 的下载被误判为小文件而跳过接管的问题。
+- 修复清空设置（`storage.local.remove`）后不回落默认值、Chrome 下载条也不恢复的问题。
+- 修复右键菜单在启动与安装时并发 `removeAll`/`create` 的竞态（最坏情况菜单短暂缺失）。
+- 修复端口越界或主机名含空白时拼出非法 URL、请求报「无法连接」的问题。
+- 修复 `/add` 返回 5xx 时提示「响应不是合法 JSON」而非 HTTP 状态的问题。
+- 安全加固：转交的 `Content-Disposition` 文件名统一取 basename，避免 `../` 等路径
+  片段被原样发给 Remotrix 桌面端。
 
 ### Docs
 - `docs/00-overview.md` 协议汇总表：`GET /ping` 鉴权由「无」改为 `Bearer`（与
@@ -93,6 +101,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   避免在窄卡片里被挤成右侧窄列。
 - 选项页移除「右键提交时跳过确认弹框」开关：右键提交是否弹出确认框，改由 Remotrix
   桌面端「自动提交下载」设置决定。
+- 弹窗不再每秒额外请求一次 `/ping`（仅保留 `/stat` 轮询），降低本地服务压力。
+- Chrome manifest 移除被 `http://*/*` 覆盖的 loopback 冗余 host 权限；
+  `minimum_chrome_version` 不再写入 Firefox manifest。
 
 ### Fixed
 - 修复「另存为」等下载在接管开启时未被可靠接管的问题：转交失败时不再错误丢下载，
