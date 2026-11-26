@@ -120,7 +120,7 @@ export class DownloadOrchestrator {
           ? captured
           : capturedFromUrl !== undefined
             ? capturedFromUrl
-            : (item.totalBytes ?? -1) >= 0
+            : (item.totalBytes ?? -1) > 0
               ? (item.totalBytes as number)
               : null;
     if (knownSize === null) return cfg.unknownSizeAction !== 'skip';
