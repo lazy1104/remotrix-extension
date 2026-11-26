@@ -99,9 +99,9 @@ export function parseContentDisposition(raw: string): string | null {
       /* fall through to plain filename */
     }
   }
-  const plain = /filename=("[^"]*"|[^;\s]+)/i.exec(raw);
+  const plain = /filename=(?:"([^"]*)"|([^;\s]+))/i.exec(raw);
   if (plain) {
-    const value = plain[1]!.trim().replace(/^"+|'+$/g, '').replace(/;.*$/, '');
+    const value = (plain[1] ?? plain[2] ?? '').trim().replace(/^["']+|["']+$/g, '');
     if (value) return value;
   }
   return null;

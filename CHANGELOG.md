@@ -58,6 +58,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ping.remotrixProtocol` 仍为 `false`/字段缺失时错误弹「调起应用失败」通知。
   其他 wake 失败（超时 / 不可达 / 401）保持原通知行为。`ApiResult` 新增可选
   `status` 字段透传 HTTP 状态码以便调用方做条件分支。
+- 修复接管带引号 `Content-Disposition` 文件名的下载时，文件名末尾多出一个双引号
+  （如 `xxx.zip"`，在 Windows 上还是非法字符）；同时不再截断引号内合法的分号
+  （`filename="a;b.zip"` 现在得到 `a;b.zip`）。
 
 ### Docs
 - `docs/00-overview.md` 协议汇总表：`GET /ping` 鉴权由「无」改为 `Bearer`（与
