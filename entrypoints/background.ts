@@ -245,6 +245,7 @@ export default defineBackground(() => {
         ffApi.onHeadersReceived?.addListener(
           async (details) => {
             const s = await loadSettings();
+            if (!s.interceptDownloads) return undefined;
             return orchestrator.handleFirefoxResponse(details, s.minimumFileSize, s.useAppDownloadPath);
           },
           { urls: ['http://*/*', 'https://*/*'], types: ['main_frame', 'sub_frame'] },
