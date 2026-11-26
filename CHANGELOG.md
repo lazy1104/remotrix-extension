@@ -5,17 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-11-26
 
 ### Added
 - 同步 Remotrix `GET /wake` 端点：发送 `Message::ShowRequested` 拉起已运行的
   Remotrix 窗口（应用未运行时服务端返回 500，不能冷启动）。在 `PingResponse`
   透传新增的 `remotrixProtocol?: boolean` 字段（OS 是否注册了 `remotrix://`
   协议处理器）。
-- 弹窗「打开应用」按 `ping.remotrixProtocol` 分流：协议已注册时走
-  `remotrix://open`（覆盖冷启动 + 聚焦两态）；未注册或字段缺失时走
-  `GET /wake` 兜底，失败由后台通过新增的 `remotrix/notify` 消息弹系统通知
-  `调起应用失败: <原因>`。
+- 弹窗「打开应用」按 HTTP 连通性分流：点击先 `ping` 探活，未连通直接走
+  `remotrix://open` 协议唤起（覆盖 Remotrix 完全关闭场景），已连通调 `GET /wake`
+  聚焦已运行窗口；失败经新增的 `remotrix/notify` 消息弹系统通知。
 - 界面与文本国际化（i18n）：新增中英双语文案（`_locales/zh_CN`、`_locales/en`），
   弹窗、选项页、右键菜单、系统通知及扩展名称/描述随浏览器界面语言自动切换；
   `default_locale` 为 `zh_CN`。
@@ -65,6 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   跳过、未转交 Remotrix 的问题。
 - 修复弹窗「全部暂停 / 全部恢复」在请求进行中被 1 秒状态刷新提前重新启用、可能重复
   点击的问题。
+- 修复 Firefox 关闭「接管浏览器下载」后，`Content-Disposition: attachment` 附件仍会在
+  保存框弹出前被拦截并转交 Remotrix 的问题：预拦截路径现在同样遵循接管开关。
 
 ### Docs
 - `docs/00-overview.md` 协议汇总表：`GET /ping` 鉴权由「无」改为 `Bearer`（与

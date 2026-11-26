@@ -1,6 +1,6 @@
 {
   "name": "remotrix-extension",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Remotrix 浏览器接管 — 一键把下载任务发送到 Remotrix 桌面下载管理器",
   "private": true,
   "type": "module",
