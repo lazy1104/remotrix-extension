@@ -14,8 +14,22 @@ export default defineConfig({
     default_locale: 'zh_CN',
     permissions:
       browser === 'firefox'
-        ? ['contextMenus', 'storage', 'downloads', 'webRequest', 'webRequestBlocking']
-        : ['contextMenus', 'storage', 'downloads', 'webRequest', 'downloads.ui'],
+        ? [
+            'contextMenus',
+            'storage',
+            'downloads',
+            'webRequest',
+            'webRequestBlocking',
+            'notifications',
+          ]
+        : [
+            'contextMenus',
+            'storage',
+            'downloads',
+            'webRequest',
+            'downloads.ui',
+            'notifications',
+          ],
     host_permissions: [
       ...(browser === 'firefox' ? [] : ['http://127.0.0.1:*/', 'http://localhost:*/']),
       'http://*/*',
@@ -35,10 +49,6 @@ export default defineConfig({
         32: 'icon/icon-32.png',
         48: 'icon/icon-48.png',
       },
-    },
-    options_ui: {
-      page: 'options/index.html',
-      open_in_tab: true,
     },
     minimum_chrome_version: '109',
     ...(browser === 'firefox' && {

@@ -168,6 +168,9 @@ downloads 拦截做法：
 为读取下载请求头/隐藏下载条，`wxt.config.ts` 新增权限：
 
 - Chrome：`webRequest`、`downloads.ui`；Firefox：`webRequest`、`webRequestBlocking`。
+- 两者均含 `notifications`（右键提交/接管结果反馈）。
+- 选项页经 HTML `manifest.open_in_tab` 声明在独立标签页打开（`wxt.config.ts` 中不再重复
+  配置 `options_ui`）。
 - 两者 `host_permissions` 增加 `http://*/*`、`https://*/*`（观察下载请求头所需；
   保留 `127.0.0.1`/`localhost` loopback 供 fetch Remotrix）。
 - 仅当 `interceptDownloads=true` 且 URL 为 http(s) 时才捕获/转发请求头上下文，捕获带 5 分钟 TTL 上限并定期清理。
