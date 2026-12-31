@@ -120,7 +120,7 @@ pnpm sign:firefox                        # 构建 MV3 + 源码包并提交 AMO �
 
 ## 图标来源
 
-`public/icon/icon-*.png` 与仓库根目录 `icon.png`（供 OpenCode 等项目图标自动发现）
+`public/icon/icon-*.png` 与仓库根目录 `favicon.png` / `icon.png`（供 OpenCode 等项目图标自动发现）
 由 `scripts/resize-icons.mjs` 从
 [`lazy1104/remotrix`](https://github.com/lazy1104/remotrix) 主项目
 `assets/icon.png`（256×256）缩放生成，遵循 MIT 许可。修改图标前请先同步上游。

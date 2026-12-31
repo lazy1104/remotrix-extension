@@ -8,8 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.1] - 2026-12-31
 
 ### Added
-- 新增根目录 `icon.png` 并纳入 `pnpm icons` 生成流程，便于 OpenCode 等工具自动识别
-  项目图标。
+- 新增根目录 `favicon.png` / `icon.png` 并纳入 `pnpm icons` 生成流程，便于 OpenCode
+  等工具自动识别项目图标。
 - 新增 Firefox 免付费自助签名：`pnpm sign:firefox` 构建 MV3 包与 AMO 源码包，
   通过 `web-ext sign --channel=unlisted` 获取可永久安装的签名 `.xpi`（产物在
   `.output/signed-firefox/`）；凭据可从已 gitignore 的根目录 `.env` 读取；
