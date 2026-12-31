@@ -32,7 +32,7 @@ function readForm(): ExtensionSettings {
     unknownSizeActionEl.value === 'skip' ? 'skip' : 'intercept';
   return {
     host: hostEl.value.trim() || DEFAULT_SETTINGS.host,
-    port: Number.isFinite(port) && port > 0 && port <= 65535 ? port : DEFAULT_SETTINGS.port,
+    port: Number.isFinite(port) && port >= 1024 && port <= 65535 ? port : DEFAULT_SETTINGS.port,
     secret: secretEl.value,
     interceptDownloads: interceptEl.checked,
     useAppDownloadPath: useAppDownloadPathEl.checked,

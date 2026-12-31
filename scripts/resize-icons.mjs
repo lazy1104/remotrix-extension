@@ -17,11 +17,17 @@ for (const size of SIZES) {
   console.log(`wrote ${out}`);
 }
 
+await sharp(SOURCE)
+  .resize(256, 256, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+  .png()
+  .toFile(path.resolve('icon.png'));
+console.log('wrote icon.png');
+
 const readme = `# 图标来源
 
 由 \`scripts/resize-icons.mjs\` 从 Remotrix 主项目
-\`assets/icon.png\`（256×256）缩放生成；与 Remotrix 仓库共享同一份图标资产，
-遵循 MIT 许可。修改前请同步上游。
+\`assets/icon.png\`（256×256）缩放生成；仓库根目录 \`icon.png\` 供 OpenCode 等项目图标
+自动发现。与 Remotrix 仓库共享同一份图标资产，遵循 MIT 许可。修改前请同步上游。
 `;
 await writeFile(path.join(OUT_DIR, 'README.md'), readme);
 console.log('done');

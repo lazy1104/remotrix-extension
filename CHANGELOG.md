@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-31
+
+### Added
+- 新增根目录 `icon.png` 并纳入 `pnpm icons` 生成流程，便于 OpenCode 等工具自动识别
+  项目图标。
+- 新增 Firefox 免付费自助签名：`pnpm sign:firefox` 构建 MV3 包与 AMO 源码包，
+  通过 `web-ext sign --channel=unlisted` 获取可永久安装的签名 `.xpi`（产物在
+  `.output/signed-firefox/`）；凭据可从已 gitignore 的根目录 `.env` 读取；
+  新增 `pnpm zip:sources` 生成源码压缩包。
+
+### Fixed
+- 右键菜单「用 Remotrix 下载」转发给 Remotrix 的 `referer` 改为触发菜单的当前页面
+  地址（`info.pageUrl`），不再错误使用链接自身的 origin，修复防盗链/来源校验失败。
+- 修复弹窗首次读取设置或后台消息失败时未捕获异常、导致统计轮询完全停止的问题；
+  设置未加载完成前接管开关保持禁用，避免切换状态与持久化配置脱节。
+- 修复「打开应用」在后台消息不可用时直接关闭无反应的问题：探测失败回退
+  `remotrix://open` 协议唤起，失败通知路径也不会因消息异常中断。
+- 修复 Firefox `Content-Disposition: attachment` 预拦截未做短时去重、同一附件
+  URL 在 30 秒内可能重复提交到 Remotrix 的问题；同时定期清理近期 URL 记录。
+- 修复 `zip:*` 打包脚本复用旧 zip 时可能残留已删除文件的问题（打包前先删除旧包）。
+- 端口校验统一为 Remotrix 支持的 `1024–65535`，非法输入回落默认端口 `29110`；
+  弹窗「全部暂停 / 全部恢复」失败时不再错误恢复按钮可点击状态。
+
 ## [0.2.0] - 2026-11-26
 
 ### Added

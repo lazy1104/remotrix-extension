@@ -138,8 +138,13 @@ export default defineBackground(() => {
       const settings = await loadSettings();
       let referer: string | undefined;
       try {
-        const parsed = new URL(url);
-        referer = `${parsed.origin}/`;
+        if (info.pageUrl) {
+          const page = new URL(info.pageUrl);
+          page.hash = '';
+          referer = page.href;
+        } else {
+          referer = `${new URL(url).origin}/`;
+        }
       } catch {
         referer = undefined;
       }
@@ -232,9 +237,13 @@ export default defineBackground(() => {
     const setShelfHidden = async (hidden: boolean): Promise<void> => {
       if (!isChrome || !downloadsApi) return;
       const uiTyper = downloadsApi as unknown as {
-        setUIOptions?: (opts: { enabled: boolean }) => Promise<void>;
+        setUIOptions?: (opts: { enabled: boolean }) => Promise<void> | void;
       };
-      await uiTyper.setUIOptions?.({ enabled: !hidden }).catch(() => undefined);
+      try {
+        await uiTyper.setUIOptions?.({ enabled: !hidden });
+      } catch {
+        /* ignore */
+      }
     };
 
     if (isFirefox) {

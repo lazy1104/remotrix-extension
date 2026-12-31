@@ -82,6 +82,10 @@ export class DownloadOrchestrator {
     )?.value;
     if (!disposition || !/attachment/i.test(disposition)) return undefined;
     if (!details.url || !isSupportedScheme(details.url)) return undefined;
+    if (this.isRecentUrl(details.url)) {
+      this.log('skip-recent', { url: details.url });
+      return undefined;
+    }
 
     const length = responseHeaders.find((h) => (h.name ?? '').toLowerCase() === 'content-length')?.value;
     const contentLength = length ? Number.parseInt(length, 10) : undefined;
@@ -204,7 +208,11 @@ export class DownloadOrchestrator {
   }
 
   private markRecentUrl(url: string): void {
-    this.recentUrls.set(url, Date.now());
+    const now = Date.now();
+    for (const [key, at] of this.recentUrls) {
+      if (now - at >= RECENT_URL_TTL_MS) this.recentUrls.delete(key);
+    }
+    this.recentUrls.set(url, now);
   }
 
   private log(decision: string, ctx: Record<string, unknown>): void {

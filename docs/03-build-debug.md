@@ -9,7 +9,10 @@
 | `pnpm typecheck` | `tsc --noEmit`：跨 chrome/firefox 两套类型 |
 | `pnpm dev:chrome` / `dev:firefox` | 监听源码，构建产物到 `.output/chrome-mv3` / `.output/firefox-mv3`；修改自动重载 |
 | `pnpm build:chrome` / `build:firefox` | 生产构建 |
-| `pnpm zip:chrome` / `zip:firefox` | 打包为 zip（用于商店上传） |
+| `pnpm build:firefox-mv2` | Firefox MV2 构建（本地临时载入调试） |
+| `pnpm zip:chrome` / `zip:firefox` / `zip:firefox-mv2` | 打包为 zip（用于商店上传/分发） |
+| `pnpm zip:sources` | 生成 AMO 源码包 `.output/remotrix-extension-<version>-sources.zip` |
+| `pnpm sign:firefox` | 构建 MV3 + 源码包并提交 AMO unlisted 签名（需 `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`） |
 | `pnpm icons` | 从 `remotrix/assets/icon.png` 重新生成 `public/icon/*.png` |
 
 ## 加载到浏览器（开发版）
@@ -40,6 +43,26 @@ pnpm zip:firefox-mv2       # → .output/remotrix-extension-<version>-firefox-mv
 MV3 的官方形态就是 `background.scripts` 事件页，因此当前
 `pnpm build:firefox` / `pnpm zip:firefox` 的产物可直接提交 AMO，**不要**改成
 `service_worker`。本地临时载入若遇到兼容问题，按上面的 MV2 流程调试。
+
+**Firefox 免付费签名（unlisted / self-distribution）**：Release / Beta 版 Firefox 只
+安装 Mozilla 签名的扩展；AMO 签名与上架均不收费。自用或自建分发不需要公开上架，
+走 `unlisted` 渠道签名即可：
+
+1. 登录 <https://addons.mozilla.org/developers/> 接受 Add-on Distribution Agreement，
+   在 **Manage API Keys** 生成「JWT 签发者 / JWT issuer」（形如 `user:12345:67`，
+   填到 `WEB_EXT_API_KEY`）与「JWT 密钥 / JWT secret」（填到 `WEB_EXT_API_SECRET`）。
+2. `pnpm sign:firefox`（等价于 `pnpm zip:firefox && pnpm zip:sources` 后调用
+   `npx web-ext@10 sign --source-dir .output/firefox-mv3 --artifacts-dir .output/signed-firefox
+   --channel=unlisted --upload-source-code .output/remotrix-extension-<version>-sources.zip`）。
+3. 签名后的 `.xpi` 输出在 `.output/signed-firefox/`，在 Firefox 的 `about:addons` →
+   齿轮 → 「从文件安装附加组件」选择该 `.xpi` 即可永久安装。
+4. 手动签名前可用 `npx web-ext@10 lint --source-dir .output/firefox-mv3` 预检；
+   当前 `strict_min_version: "109.0"` 会触发 `data_collection_permissions`
+   （Firefox 140 / Android 142 引入）的 2 条 warning，不是 error，不阻断签名。
+   若想消除 warning，可将 `strict_min_version` 提高到 `140.0`（会放弃 109–139）。
+5. AMO 版本号一次性占用：每次重新签名前必须递增 `package.json` 的 `version`。
+   API 凭据写到仓库根目录 `.env`（已 gitignore，`sign:firefox` 自动读取）或通过
+   环境变量传入，不要提交到仓库。
 
 **`build`/`zip` 脚本都会**自动把 `popup.html` / `options.html` 里
 `/chunks/...`、`/assets/...` 改写为 `./chunks/...`、`./assets/...`，否则

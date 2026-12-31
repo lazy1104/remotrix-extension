@@ -29,10 +29,12 @@ const STORAGE_KEY = 'remotrix.settings';
 export async function loadSettings(): Promise<ExtensionSettings> {
   const stored = await browser.storage.local.get(STORAGE_KEY);
   const raw = stored[STORAGE_KEY] as Partial<ExtensionSettings> | undefined;
-  if (!raw) return { ...DEFAULT_SETTINGS };
+  if (!raw) {
+    return { ...DEFAULT_SETTINGS, minimumFileSize: { ...DEFAULT_SETTINGS.minimumFileSize } };
+  }
   return {
     host: typeof raw.host === 'string' && raw.host ? raw.host : DEFAULT_SETTINGS.host,
-    port: typeof raw.port === 'number' && raw.port > 0 && raw.port <= 65535 ? raw.port : DEFAULT_SETTINGS.port,
+    port: typeof raw.port === 'number' && raw.port >= 1024 && raw.port <= 65535 ? raw.port : DEFAULT_SETTINGS.port,
     secret: typeof raw.secret === 'string' ? raw.secret : DEFAULT_SETTINGS.secret,
     interceptDownloads:
       typeof raw.interceptDownloads === 'boolean' ? raw.interceptDownloads : DEFAULT_SETTINGS.interceptDownloads,
@@ -67,7 +69,7 @@ export async function saveSettings(settings: ExtensionSettings): Promise<void> {
 export function getBaseUrl(settings: Pick<ExtensionSettings, 'host' | 'port'>): string {
   const host = sanitizeHost(settings.host);
   const port =
-    Number.isFinite(settings.port) && settings.port > 0 && settings.port <= 65535
+    Number.isFinite(settings.port) && settings.port >= 1024 && settings.port <= 65535
       ? settings.port
       : DEFAULT_SETTINGS.port;
   return `http://${host}:${port}`;

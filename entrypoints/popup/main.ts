@@ -17,10 +17,13 @@ const openOptions = document.getElementById('open-options') as HTMLButtonElement
 const interceptEl = document.getElementById('intercept-downloads') as HTMLInputElement;
 
 let currentSettings: ExtensionSettings | null = null;
+let settingsLoading = false;
 
 const REFRESH_INTERVAL_MS = 1000;
 let refreshing = false;
 let actionBusy = false;
+
+interceptEl.disabled = true;
 
 function resetActionButtons(): void {
   pauseBtn.disabled = false;
@@ -48,6 +51,7 @@ async function refreshStat(): Promise<void> {
       paintStat(res.data as StatResponse);
       setState('ok');
       if (!actionBusy) resetActionButtons();
+      if (!currentSettings) void ensureSettings();
     } else {
       setState('err');
       pauseBtn.disabled = true;
@@ -77,20 +81,38 @@ async function callAction(type: 'remotrix/pause-all' | 'remotrix/resume-all'): P
     setState('err');
   } finally {
     actionBusy = false;
-    resetActionButtons();
+    if (dot.dataset.state === 'ok') resetActionButtons();
   }
 }
 
 async function loadSettings(): Promise<ExtensionSettings | null> {
-  const res = await browser.runtime.sendMessage({ type: 'remotrix/settings/get' });
-  if (res?.ok && res.data) {
-    return res.data as ExtensionSettings;
+  try {
+    const res = await browser.runtime.sendMessage({ type: 'remotrix/settings/get' });
+    if (res?.ok && res.data) {
+      return res.data as ExtensionSettings;
+    }
+  } catch {
+    /* background unavailable */
   }
   return null;
 }
 
+async function ensureSettings(): Promise<void> {
+  if (currentSettings || settingsLoading) return;
+  settingsLoading = true;
+  const settings = await loadSettings();
+  settingsLoading = false;
+  if (!settings) return;
+  currentSettings = settings;
+  interceptEl.checked = settings.interceptDownloads;
+  interceptEl.disabled = false;
+}
+
 interceptEl.addEventListener('change', async () => {
-  if (!currentSettings) return;
+  if (!currentSettings) {
+    interceptEl.checked = !interceptEl.checked;
+    return;
+  }
   const next = { ...currentSettings, interceptDownloads: interceptEl.checked };
   const previous = currentSettings.interceptDownloads;
   interceptEl.disabled = true;
@@ -119,18 +141,34 @@ const openApp = document.getElementById('open-app') as HTMLButtonElement;
 openApp.addEventListener('click', async () => {
   openApp.disabled = true;
   try {
-    const pingRes = await browser.runtime.sendMessage({ type: 'remotrix/ping' });
-    if (!pingRes?.ok) {
-      await browser.tabs.create({ url: 'remotrix://open' });
+    let pingOk = false;
+    try {
+      const pingRes = await browser.runtime.sendMessage({ type: 'remotrix/ping' });
+      pingOk = Boolean(pingRes?.ok);
+    } catch {
+      pingOk = false;
+    }
+    if (!pingOk) {
+      await browser.tabs.create({ url: 'remotrix://open' }).catch(() => undefined);
       return;
     }
-    const wakeRes = await browser.runtime.sendMessage({ type: 'remotrix/wake' });
-    if (!wakeRes?.ok) {
-      await browser.runtime.sendMessage({
-        type: 'remotrix/notify',
-        title: 'Remotrix',
-        message: `${browser.i18n.getMessage('openAppWakeFailed', wakeRes.error ?? browser.i18n.getMessage('unknownError'))}`,
-      });
+    let wakeError: string | undefined;
+    try {
+      const wakeRes = await browser.runtime.sendMessage({ type: 'remotrix/wake' });
+      if (!wakeRes?.ok) {
+        wakeError = wakeRes?.error ?? browser.i18n.getMessage('unknownError');
+      }
+    } catch (err) {
+      wakeError = err instanceof Error ? err.message : String(err);
+    }
+    if (wakeError) {
+      await browser.runtime
+        .sendMessage({
+          type: 'remotrix/notify',
+          title: 'Remotrix',
+          message: browser.i18n.getMessage('openAppWakeFailed', wakeError),
+        })
+        .catch(() => undefined);
     }
   } finally {
     openApp.disabled = false;
@@ -142,11 +180,7 @@ pauseBtn.addEventListener('click', () => void callAction('remotrix/pause-all'));
 resumeBtn.addEventListener('click', () => void callAction('remotrix/resume-all'));
 
 void (async () => {
-  const settings = await loadSettings();
-  if (settings) {
-    currentSettings = settings;
-    interceptEl.checked = settings.interceptDownloads;
-  }
+  await ensureSettings();
   await refreshStat();
   setInterval(() => void refreshStat(), REFRESH_INTERVAL_MS);
 })();

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 const subdir = process.argv[2];
@@ -16,6 +16,7 @@ if (!existsSync(folder)) {
 
 const zipName = process.argv[3] ?? path.basename(folder);
 const out = path.resolve('.output', `${zipName}.zip`);
+rmSync(out, { force: true });
 
 execFileSync('zip', ['-r', '-q', out, '.'], { cwd: folder });
 
